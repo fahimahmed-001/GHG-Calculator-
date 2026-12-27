@@ -263,7 +263,7 @@ def tab_compare(D, gwp, country):
         ).transform_lookup(lookup="id", from_=alt.LookupData(mt, "id", ["country", "g_per_kwh", "year", "source"])).project("equirectangular")
         st.altair_chart(base + fg, width="stretch")
     except Exception as e:  # the map needs the browser to fetch a shape file; never break the page for it
-        st.info(f"The map could not be drawn here ({type(e).__name__}). The table above still works.")
+        st.info(f"The map could not be drawn here ({type(e).__name__}: {e}). The table below still works.")
     st.dataframe(pd.DataFrame(F.map_table(D, gwp)).rename(columns={"country_code": "Code", "country": "Country", "region_id": "Grid row", "g_per_kwh": "g CO2e per kWh",
                                                                    "year": "Data year", "source": "Source"}).sort_values("g CO2e per kWh"),
                  hide_index=True, width="stretch")
