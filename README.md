@@ -109,12 +109,13 @@ Data files:
 | `scope3_factors.csv` | Scope 3 average-data factors (EPA Hub, UK DESNZ) |
 | `scope3_spend_factors.csv` | USEEIO v1.4 spend-based factors per 2024 US dollar |
 | `scope3_categories.csv` | The 15 Scope 3 categories in plain words |
+| `scope3_frameworks.csv` | What each reporting framework (GHG Protocol, IFRS S2, ESRS, GRI, CDP, SBTi, California SB 253) expects for Scope 3, with source and how far it was verified |
 | `price_index.csv` | US CPI-U annual averages (BLS) to move spend to 2024 dollars |
 | `grid_loss_rates.csv` | Electricity transmission and distribution losses by country (World Bank) |
 
 ## What it does not do
 
-- **Scope 3 is partial and free-data only.** Categories 3, 4, 5, 6, 7, 9 and 12 use published average factors (US EPA Hub 2025 Tables 8 to 10, UK DESNZ 2026, World Bank grid-loss rates). Categories 1 and 2 use US supply-chain spend factors (USEEIO v1.4, 2024 dollars). Categories 8, 10, 11, 13, 14 and 15 need your own factor and its source. UK factors are used abroad only as a stand-in. No paid database (such as ecoinvent) is used. Spend in 2025 or later is refused until a price index for that year is loaded. No numeric Scope 3 uncertainty range is shown because the free sources publish none.
+- **Scope 3 is partial and free-data only.** Categories 3, 4, 5, 6, 7, 9 and 12 use published average factors (US EPA Hub 2025 Tables 8 to 10, UK DESNZ 2026, World Bank grid-loss rates). Categories 1 and 2 use US supply-chain spend factors (USEEIO v1.4, 2024 dollars). Categories 8, 10, 11, 13, 14 and 15 need your own factor and its source. Factors for your country come first (US, UK, Australia and hotel stays by country are loaded). Where none is loaded, UK or US international-norm factors are used and every such line is labelled "stand-in". No paid database (such as ecoinvent) is used. Spend is moved to 2024 dollars with the US CPI-U annual average for each year 2016 to 2025 (2025 is an 11-month average because BLS did not collect October 2025); later years are refused. No numeric Scope 3 uncertainty range is shown because the free sources publish none.
 - **Vehicle CH4 and N2O** are calculated from miles driven (EPA Hub 2025, Table 3). The table covers gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (Hub Table 4 is not loaded). Check a few values against the EPA PDF before you rely on them.
 - **Ozone-depleting refrigerants** (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are not added to Scope 1. **PFC leaks** entered as a mass count in Scope 1. PFCs from industrial processes are not included.
 - **Process emissions** and waste-water emissions are not included.

@@ -37,6 +37,7 @@ class S3Data:
     cpi: dict                 # year -> index
     loss: dict                # country code -> row
     data_dir: str = ""
+    frameworks: dict = field(default_factory=dict)  # framework_id -> row
 
 
 def _num(x):
@@ -60,7 +61,8 @@ def _load(data_dir: str) -> S3Data:
     cpi = {int(r["year"]): float(r["cpi_u_annual_average"]) for r in calc._read(p / "price_index.csv")}
     loss = {r["country_code"]: {**r, "loss_pct_of_output": _num(r["loss_pct_of_output"])}
             for r in calc._read(p / "grid_loss_rates.csv")}
-    return S3Data(cats, factors, spend, cpi, loss, str(p))
+    fws = {r["framework_id"]: r for r in calc._read(p / "scope3_frameworks.csv")}
+    return S3Data(cats, factors, spend, cpi, loss, str(p), fws)
 
 
 def load_s3(data_dir=None) -> S3Data:
@@ -87,6 +89,8 @@ class S3Line:
     n2o_kg: float = 0.0
     other_co2e_kg: float = 0.0
     warnings: list = field(default_factory=list)
+    region: str = ""
+    factor_basis: str = ""   # 'country-specific', 'international norm (stand-in)' or ''
 
     @property
     def co2e_t(self) -> float:
@@ -123,8 +127,10 @@ def _convert(amount, unit, to_unit):
 
 
 def calc_factor_line(s3: S3Data, d: calc.Data, category: int, factor_id: str, amount: float, unit: str,
-                     gwp_version: str, label: str = "", amount2=None, unit2=None, dq=None) -> S3Line:
-    """Average-data line: physical activity x a published factor."""
+                     gwp_version: str, label: str = "", amount2=None, unit2=None, dq=None,
+                     country: str | None = None, country_name: str = "") -> S3Line:
+    """Average-data line: physical activity x a published factor.
+    If a country is given, the line says whether the factor is for that country or an international-norm stand-in."""
     calc._check_amount(amount)
     if factor_id not in s3.factors:
         raise MissingFactorError(f"Unknown Scope 3 factor '{factor_id}'.")
@@ -156,10 +162,20 @@ def calc_factor_line(s3: S3Data, d: calc.Data, category: int, factor_id: str, am
         raise MissingFactorError(f"'{f['name']}' has no usable factor values.")
     if f["basis"].lower().startswith("tank-to-wheel"):
         warnings.append("Combustion only (no upstream fuel emissions).")
-    return S3Line(int(category), _cat_name(s3, int(category)), "average-data", label, f["name"], act, act_unit, total,
+    fbasis = ""
+    if country:
+        if region_matches(f["region"], country, country_name):
+            fbasis = "country-specific"
+        else:
+            fbasis = "international norm (stand-in)"
+            warnings.append(f"Stand-in: this factor is for {f['region'] or 'an international average'}, not {country_name or country}. "
+                            "It is an international norm used because no country factor is loaded for this item.")
+    line = S3Line(int(category), _cat_name(s3, int(category)), "average-data", label, f["name"], act, act_unit, total,
                   factor_id=factor_id, factor_note=note + f" ({f['basis']})", source=f"{f['source']}, {f['source_table']}",
                   source_url=f["source_url"], dq=_check_dq(dq, DQ_DEFAULT["average-data"]), co2_kg=co2, ch4_kg=ch4,
                   n2o_kg=n2o, other_co2e_kg=other, warnings=warnings)
+    line.region, line.factor_basis = f["region"], fbasis
+    return line
 
 
 def cpi_ratio(s3: S3Data, year: int) -> float:
@@ -242,6 +258,24 @@ def calc_tdloss_line(s3: S3Data, d: calc.Data, country_code: str, region_id: str
                   other_co2e_kg=base.other_co2e_kg, warnings=list(base.warnings))
 
 
+_REGION_ALIASES = {"GB": {"gb", "uk", "united kingdom"}, "US": {"us", "usa", "united states"},
+                   "AU": {"au", "australia"}}
+
+
+def region_matches(factor_region: str, country_code: str, country_name: str = "") -> bool:
+    """True if a factor's region label is the user's country (codes, names and common aliases)."""
+    fr = (factor_region or "").strip().lower()
+    if not fr or not country_code:
+        return False
+    cc = country_code.strip().upper()
+    names = {cc.lower(), (country_name or "").strip().lower()} | _REGION_ALIASES.get(cc, set())
+    return fr in names
+
+
+def country_factor_ids(s3: S3Data, category: int, country_code: str, country_name: str = "") -> set:
+    return {f["factor_id"] for f in factors_for(s3, category) if region_matches(f["region"], country_code, country_name)}
+
+
 def _blank(v):
     return v is None or v == "" or (isinstance(v, float) and v != v)
 
@@ -267,7 +301,8 @@ def calculate_scope3(inputs: dict, gwp_version: str = "AR6", data_dir=None, scre
 
     run("physical", inputs.get("physical"), lambda r: calc_factor_line(
         s3, d, int(r["category"]), r["factor_id"], r["amount"], r["unit"], gwp_version, r.get("label", ""),
-        None if _blank(r.get("amount2")) else r.get("amount2"), r.get("unit2"), r.get("dq")))
+        None if _blank(r.get("amount2")) else r.get("amount2"), r.get("unit2"), r.get("dq"),
+        r.get("country") or None, (d.countries.get(r.get("country") or "", {}) or {}).get("country_name", "")))
     run("spend", inputs.get("spend"), lambda r: calc_spend_line(
         s3, int(r["category"]), r["naics"], r["amount"], int(r["year"]), r.get("label", ""), r.get("currency") or "USD",
         None if _blank(r.get("usd_per_unit")) else r.get("usd_per_unit"), True, r.get("dq")))
@@ -331,3 +366,56 @@ def spend_search(s3: S3Data, text: str, limit: int = 50) -> list:
     t = (text or "").lower().strip()
     out = [r for r in s3.spend.values() if not t or t in r["title"].lower() or t in str(r["naics_2017"])]
     return out[:limit]
+
+
+# ------------------------------------------------------------------ reporting frameworks
+def frameworks(s3: S3Data | None = None) -> dict:
+    return (s3 or load_s3()).frameworks
+
+
+CHECK_TEXT = {
+    "screened": "All 15 categories screened (included or excluded)",
+    "exclusions_explained": "Every exclusion has a written reason",
+    "total": "A gross Scope 3 total is calculated",
+    "categories_listed": "The categories included are listed",
+    "methods": "The method used is shown for every line",
+    "gases": "Gases: shown where the factor gives a gas split",
+    "base_year": "A base year is stated (sidebar)",
+    "share_of_total": "Scope 3 as a share of total Scope 1+2+3 (SBTi 40% test)",
+}
+
+
+def framework_checklist(fw_ids: list, inv: "S3Inventory", screening: dict | None, base_year: str = "", s12_t: float = 0.0,
+                        s3: S3Data | None = None) -> list:
+    """Rows: framework, item, status (Done / To do / Info), note. Computed from the data, no rule is invented."""
+    s3 = s3 or load_s3()
+    cov = inv.summary["coverage"]
+    n_unscreened = sum(1 for c in cov.values() if c["status"] == "not screened")
+    probs = check_screening(screening or {})
+    calc_cats = [c for c, v in cov.items() if v["status"] == "calculated"]
+    total = inv.summary["total_t"]
+    gas_lines = sum(1 for l in inv.lines if l.co2_kg or l.ch4_kg or l.n2o_kg)
+    state = {
+        "screened": (n_unscreened == 0, f"{15 - n_unscreened} of 15 screened"),
+        "exclusions_explained": (not probs, "; ".join(probs) if probs else "OK"),
+        "total": (total > 0, f"{total:,.2f} t CO2e" if total > 0 else "No lines yet"),
+        "categories_listed": (bool(calc_cats), "Categories " + ", ".join(map(str, calc_cats)) if calc_cats else "None calculated yet"),
+        "methods": (bool(inv.lines), "Every line carries its method" if inv.lines else "No lines yet"),
+        "gases": (bool(inv.lines), f"{gas_lines} of {len(inv.lines)} lines have a gas split; the rest are published as CO2e only" if inv.lines else "No lines yet"),
+        "base_year": (bool((base_year or "").strip()), base_year.strip() or "Not set"),
+    }
+    rows = []
+    for fid in fw_ids:
+        fw = s3.frameworks.get(fid)
+        if not fw:
+            continue
+        for item in fw["checklist"].split("|"):
+            if item == "share_of_total":
+                tot = s12_t + total
+                share = 100 * total / tot if tot > 0 else None
+                rows.append({"Framework": fw["name"], "Item": CHECK_TEXT[item], "Status": "Info",
+                             "Note": (f"{share:.0f}% (40% or more means a Scope 3 target is needed)" if share is not None else "No data yet")})
+                continue
+            ok, note = state[item]
+            rows.append({"Framework": fw["name"], "Item": CHECK_TEXT[item], "Status": "Done" if ok else "To do", "Note": note})
+    return rows

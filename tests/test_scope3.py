@@ -97,8 +97,10 @@ def test_spend_based_inflation_and_currency():
     assert b.co2e_kg == pytest.approx(10000 * fac * S3.cpi[2024] / S3.cpi[2022])
     eur = S.calc_spend_line(S3, 1, "111110", 10000, 2024, currency="EUR", usd_per_unit=1.1)
     assert eur.co2e_kg == pytest.approx(a.co2e_kg * 1.1)
+    c25 = S.calc_spend_line(S3, 1, "111110", 10000, 2025)   # 2025 annual average (11 months) is loaded
+    assert c25.co2e_kg == pytest.approx(10000 * fac * S3.cpi[2024] / S3.cpi[2025])
     with pytest.raises(calc.MissingFactorError):
-        S.calc_spend_line(S3, 1, "111110", 100, 2025)       # no 2025 index loaded: must not guess
+        S.calc_spend_line(S3, 1, "111110", 100, 2026)       # 2026 is not loaded: must not guess
     with pytest.raises(calc.InputError):
         S.calc_spend_line(S3, 1, "111110", 100, 2024, currency="EUR")  # rate missing
     with pytest.raises(calc.MissingFactorError):
@@ -228,3 +230,50 @@ def test_results_screen_with_example_data_and_sankey():
     assert inv.lines and not inv.errors, inv.errors
     cov = inv.summary["coverage"]
     assert cov[13]["status"] == "excluded" and cov[6]["status"] == "calculated"
+
+
+def test_country_factors_and_basis():
+    au = [f for f in S3.factors.values() if f["region"] == "AU"]
+    assert len(au) == 58 and all(f["source_url"] and f["source_table"] for f in au)
+    diesel = next(f for f in au if "Diesel oil" in f["name"] and f["category"] == "3" and f["unit"] == "litre")
+    d = calc.load_data()
+    l = S.calc_factor_line(S3, d, 3, diesel["factor_id"], 1000, "litre", "AR6", country="AU", country_name="Australia")
+    assert l.factor_basis == "country-specific" and l.co2e_kg == pytest.approx(1000 * diesel["co2e_kg"])
+    gb = next(f for f in S3.factors.values() if f["region"] == "GB" and f["category"] == "3")
+    s = S.calc_factor_line(S3, d, 3, gb["factor_id"], 10, gb["unit"], "AR6", country="AU", country_name="Australia")
+    assert s.factor_basis.startswith("international") and any("Stand-in" in w for w in s.warnings)
+    assert S.region_matches("United States", "US") and S.region_matches("Brazil", "BR", "Brazil") and not S.region_matches("GB", "US")
+
+
+def test_framework_checklist():
+    assert set(S3.frameworks) >= {"GHGP", "IFRS_S2", "ESRS", "GRI", "CDP", "SBTI", "SB253", "OTHER"}
+    assert all(f["source_url"] and f["verification"] for f in S3.frameworks.values())
+    inv = S.calculate_scope3({}, "AR6")
+    rows = S.framework_checklist(["GHGP", "SBTI"], inv, {}, "", 100.0)
+    assert any(r["Status"] == "To do" for r in rows)
+    scr = {c: {"relevant": True, "excluded": False, "reason": ""} for c in range(1, 16)}
+    inv2 = S.calculate_scope3({"physical": [{"category": 6, "factor_id": next(f["factor_id"] for f in S3.factors.values() if f["category"] == "6"), "amount": 10, "unit": "km"}]}, "AR6", screening=scr)
+    rows2 = S.framework_checklist(["GHGP"], inv2, scr, "2024", 100.0)
+    assert next(r for r in rows2 if r["Item"].startswith("All 15"))["Status"] == "Done"
+    assert next(r for r in rows2 if r["Item"].startswith("A base year"))["Status"] == "Done"
+
+
+def test_framework_picker_and_australia_country_first():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [s for s in at.selectbox if s.key == "country_sel"][0].select("AU").run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    ms = [m for m in at.multiselect if m.key == "s3_fw_sel"][0]
+    ms.set_value(["IFRS_S2", "GRI"]).run()
+    assert not at.exception and at.session_state["s3_fw"] == ["IFRS_S2", "GRI"]
+    [b for b in at.button if b.key == "sub_s3_eng"][0].click().run()
+    assert not at.exception
+    r = [x for x in at.radio if x.key == "s3_eng_mode"]
+    assert r and r[0].value == "Best for my country"          # Australian factors exist for Cat 3
+    [n for n in at.number_input if n.key == "s3_eng_a"][0].set_value(500).run()
+    [b for b in at.button if b.key == "s3_eng_add"][0].click().run()
+    assert not at.exception
+    row = at.session_state["s3_physical"][0]
+    assert row["country"] == "AU" and S3.factors[row["factor_id"]]["region"] == "AU"
+    [b for b in at.button if b.key == "sub_s3_res"][0].click().run()
+    assert not at.exception

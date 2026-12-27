@@ -64,7 +64,7 @@ def _show_lines(inv, cats: list) -> None:
     errs = [e for e in inv.errors]
     if lines:
         df = pd.DataFrame([{"Cat": l.category, "Label": l.label, "Activity": l.activity, "Method": l.method, "kg CO2e": round(l.co2e_kg, 1),
-                            "t CO2e": round(l.co2e_t, 4), "Data quality": f"{l.dq} ({S3.DQ_LABEL[l.dq]})", "Factor used": l.factor_note,
+                            "t CO2e": round(l.co2e_t, 4), "Data quality": f"{l.dq} ({S3.DQ_LABEL[l.dq]})", "Factor basis": l.factor_basis or "n/a", "Factor used": l.factor_note,
                             "Source": l.source} for l in lines])
         st.dataframe(df, hide_index=True, width="stretch")
         st.metric("Total for this screen (t CO2e)", f"{sum(l.co2e_t for l in lines):,.3f}")
@@ -76,10 +76,29 @@ def _show_lines(inv, cats: list) -> None:
 
 
 # ------------------------------------------------------------------ Phase 0: screen
+def selected_frameworks() -> list:
+    return st.session_state.get("s3_fw") or ["GHGP"]
+
+
+def _framework_picker(s3: S3.S3Data) -> None:
+    st.markdown("**Which framework are you reporting under?** Pick one or more. The app shows what each expects for Scope 3 and checks your work against it on the results page.")
+    fws = s3.frameworks
+    sel = st.multiselect("Reporting frameworks", list(fws), default=selected_frameworks(), format_func=lambda i: fws[i]["name"], key="s3_fw_sel",
+                         label_visibility="collapsed")
+    st.session_state["s3_fw"] = sel or ["GHGP"]
+    for i in st.session_state["s3_fw"]:
+        r = fws[i]
+        with st.expander(r["name"], expanded=len(st.session_state["s3_fw"]) == 1):
+            st.write(r["scope3_expectation"])
+            st.caption(f"Source: [{r['source']}]({r['source_url']}). Verification: {r['verification']}")
+    st.caption("The app checks that your numbers meet the disclosure items; it does not decide whether you are legally required to report. Confirm that with your advisor.")
+
+
 def panel_screen(s3: S3.S3Data) -> None:
     st.subheader("Scope 3: start here")
     st.write("Scope 3 is everything else in your value chain: what you buy, how people travel, what happens to your waste and products. "
              "There are 15 categories. You do not have to calculate all of them, but you must say which ones you left out and why.")
+    _framework_picker(s3)
     with st.expander("The 15 categories in plain words", expanded=False):
         df = pd.DataFrame([{"Cat": c, "Name": r["name"], "Side": r["stream"], "What it covers": r["covers"], "Data you need": r["data_to_collect"],
                             "Methods": r["methods"]} for c, r in s3.categories.items()])
@@ -108,25 +127,50 @@ def panel_screen(s3: S3.S3Data) -> None:
 
 
 # ------------------------------------------------------------------ Phase 1: physical activity
+def _country() -> tuple:
+    """Sidebar country (code, name)."""
+    cc = st.session_state.get("country_sel") or "US"
+    try:
+        name = calc.load_data().countries.get(cc, {}).get("country_name", cc)
+    except Exception:
+        name = cc
+    return cc, name
+
+
 def _factor_form(s3: S3.S3Data, cats: dict, key: str, help_text: str, gwp_version: str) -> None:
-    """cats: {category number: label}. Pick a factor, enter the activity, add it to the list."""
+    """cats: {category number: label}. Pick a factor, enter the activity, add it to the list.
+    Factors for your country come first; if none are loaded for this category, international norms are shown and labelled."""
+    cc, cname = _country()
     c1, c2 = st.columns([1, 2])
     cat = c1.selectbox("Category", list(cats), format_func=lambda c: f"{c}. {cats[c]}", key=f"{key}_cat") if len(cats) > 1 else list(cats)[0]
-    groups = sorted({f["group"] for f in S3.factors_for(s3, cat)})
-    if not groups:
+    local = S3.country_factor_ids(s3, cat, cc, cname)
+    allf = S3.factors_for(s3, cat)
+    if not allf:
         st.info("No free default factors are loaded for this category yet.")
         return
+    mode = "all"
+    if local:
+        mode = st.radio("Which factors?", ["Best for my country", "All factors"], horizontal=True, key=f"{key}_mode",
+                        help=f"Country factors for {cname} are loaded for this category. 'All factors' also shows the international norms.")
+        mode = "local" if mode.startswith("Best") else "all"
+        if mode == "local":
+            st.caption(f"Showing factors for {cname}. Switch to 'All factors' for international norms (UK DESNZ, US EPA) as stand-ins.")
+    else:
+        st.info(f"No {cname}-specific factors are loaded for this category. The international norm factors below are stand-ins and will be labelled as such.")
+    pool = [f for f in allf if f["factor_id"] in local] if mode == "local" else allf
+    groups = sorted({f["group"] for f in pool})
     grp = c2.selectbox("Type of factor", groups, key=f"{key}_grp")
     text = st.text_input("Search (optional)", key=f"{key}_q", placeholder="for example: diesel, economy, landfill, rail")
-    opts = [f for f in S3.factors_for(s3, cat, text) if f["group"] == grp][:400]
+    opts = [f for f in S3.factors_for(s3, cat, text) if f["group"] == grp and f in pool][:400]
     if not opts:
         st.info("Nothing matches. Clear the search box.")
         return
     ids = [f["factor_id"] for f in opts]
-    fid = st.selectbox("Factor", ids, format_func=lambda i: s3.factors[i]["name"], key=f"{key}_f")
+    fid = st.selectbox("Factor", ids, format_func=lambda i: s3.factors[i]["name"] + (f"  [{s3.factors[i]['region']}]" if s3.factors[i]["region"] else ""), key=f"{key}_f")
     f = s3.factors[fid]
     basis = f["basis"]
-    st.caption(f"Factor basis: {basis}. Source: {f['source']}, {f['source_table']}.")
+    tag = "Country-specific factor" if f["factor_id"] in local else "International norm (stand-in)"
+    st.caption(f"{tag}. Factor basis: {basis}. Source: {f['source']}, {f['source_table']}.")
     a, b, c, d = st.columns(4)
     two = bool(f["unit2"])
     uopts = UNIT_CHOICES.get(f["unit"], [f["unit"]])
@@ -140,7 +184,7 @@ def _factor_form(s3: S3.S3Data, cats: dict, key: str, help_text: str, gwp_versio
     st.caption(help_text)
     if st.button("Add this line", icon=":material/add:", key=f"{key}_add", disabled=(amount <= 0 or (two and not amount2))):
         row = {"category": int(cat), "factor_id": fid, "label": label, "amount": amount, "unit": unit,
-               "amount2": amount2, "unit2": unit2, "dq": None}
+               "amount2": amount2, "unit2": unit2, "dq": None, "country": cc}
         st.session_state[STATE_KEYS["physical"]].append(row)
         _bump()
         st.rerun()
@@ -164,7 +208,7 @@ def panel_physical(s3: S3.S3Data, cats: dict, key: str, title: str, intro: str, 
             st.write(f"Yearly passenger-distance: **{n * km1 * 2 * days:,.0f} km**. Use it as the amount below (pick the matching mode as the factor).")
     _factor_form(s3, cats, key, help_text, gwp_version)
     st.markdown("**Your lines** (you can change the amount or delete a row):")
-    _rows_editor("physical", list(cats), PHYS_COLS, f"{key}_ed", disabled=["category", "factor_id"])
+    _rows_editor("physical", list(cats), PHYS_COLS, f"{key}_ed", disabled=["category", "factor_id", "country"])
     if not [r for r in st.session_state[STATE_KEYS["physical"]] if int(r["category"]) in cats]:
         st.caption("No lines yet.")
     _show_lines(inv, list(cats))
@@ -192,7 +236,7 @@ def panel_energy(s3: S3.S3Data, D: calc.Data, inv, gwp_version: str) -> None:
                             disabled=["country_code", "region_id"], hide_index=True)
         st.session_state[STATE_KEYS["tdloss"]] = [{k: (None if (isinstance(v, float) and v != v) else v) for k, v in r.items()}
                                                    for r in df.to_dict("records") if r.get("country_code")]
-    _rows_editor("physical", [3], PHYS_COLS, "s3_eng_ed", disabled=["category", "factor_id"])
+    _rows_editor("physical", [3], PHYS_COLS, "s3_eng_ed", disabled=["category", "factor_id", "country"])
     _show_lines(inv, [3])
 
 
@@ -252,7 +296,7 @@ def panel_purchases(s3: S3.S3Data, inv, gwp_version: str) -> None:
             rate = d.number_input("USD per 1 unit of currency", min_value=0.0, value=1.0, step=0.01, key="s3_buy_rate", disabled=cur.strip().upper() in ("USD", ""))
             lab = st.text_input("Label (optional)", key="s3_buy_lab")
             st.caption("The factor is per 2024 US dollar. Your spend is moved to 2024 prices with the US consumer price index (BLS), so use the exchange rate of the year you paid. "
-                       "Spend in 2025 or later is not supported until a price index for that year is loaded; enter it in 2024 dollars instead.")
+                       "Each year uses the US CPI-U annual average. 2025 is an 11-month average because BLS did not collect October 2025. For a year after the last loaded year, enter the spend in 2024 dollars.")
             if st.button("Add this line", icon=":material/add:", key="s3_buy_add", disabled=amount <= 0):
                 st.session_state[STATE_KEYS["spend"]].append({"category": int(cat), "naics": str(code), "label": lab, "amount": amount, "year": int(year),
                                                               "currency": cur.strip().upper() or "USD", "usd_per_unit": None if cur.strip().upper() in ("USD", "") else rate, "dq": None})
@@ -433,6 +477,12 @@ def panel_results(s3: S3.S3Data, D: calc.Data, inv, S: dict, gwp_version: str, c
     for sec, i, msg in inv.errors:
         st.warning(f"{sec} row {i}: {msg}")
 
+    st.markdown("**Framework checklist**")
+    fw_rows = S3.framework_checklist(selected_frameworks(), inv, screening_from_state(), st.session_state.get("base_year_txt", ""),
+                                     (S.get("scope1_t", 0) or 0) + (S.get("scope2_location_t", 0) or 0), s3)
+    st.dataframe(pd.DataFrame(fw_rows), hide_index=True, width="stretch")
+    st.caption("Chosen on the Screen page. Done / To do reflect what is in the app now; they do not prove compliance or assurance.")
+
     st.markdown("**Standards behind this page**")
     rows = [r for r in D.standards if "scope3" in r["applies_to"].split(";")]
     st.dataframe(pd.DataFrame([{"ID": r["map_id"], "Standard": r["standard"], "Reference": r["reference"], "In plain language": r["plain_language"],
@@ -444,5 +494,5 @@ def panel_results(s3: S3.S3Data, D: calc.Data, inv, S: dict, gwp_version: str, c
 def scope3_lines_df(inv) -> pd.DataFrame:
     return pd.DataFrame([{"category": l.category, "category_name": l.category_name, "method": l.method, "label": l.label, "activity": l.activity,
                           "amount": l.amount, "unit": l.unit, "co2e_kg": l.co2e_kg, "co2e_t": l.co2e_t, "data_quality": l.dq,
-                          "factor_id": l.factor_id, "factor": l.factor_note, "source": l.source, "source_url": l.source_url,
+                          "factor_id": l.factor_id, "factor_basis": l.factor_basis, "factor_region": l.region, "factor": l.factor_note, "source": l.source, "source_url": l.source_url,
                           "warnings": " | ".join(l.warnings)} for l in inv.lines])

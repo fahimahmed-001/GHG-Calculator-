@@ -104,6 +104,20 @@ def build_report(inv: calc.Inventory, inputs: dict, meta: dict, country_name: st
                  f"{l.co2e_kg:,.1f}", str(l.dq), l.source] for l in s3.lines])
         for w in sorted({w for l in s3.lines for w in l.warnings}):
             doc.add_paragraph(w, style="List Bullet")
+        fw_rows = extras.get("s3_checklist")
+        if fw_rows:
+            doc.add_heading("Reporting frameworks selected and checklist", 2)
+            _table(doc, ["Framework", "Item", "Status", "Note"], [[r["Framework"], r["Item"], r["Status"], r["Note"]] for r in fw_rows])
+        stand = sorted({l.region or "?" for l in s3.lines if l.factor_basis.startswith("international")})
+        if stand:
+            doc.add_paragraph("Stand-in factors: some lines use international-norm factors (regions: " + ", ".join(stand) + ") because no factor for the reporting country is loaded for that item.")
+        fw_rows = extras.get("s3_checklist")
+        if fw_rows:
+            doc.add_heading("Reporting frameworks selected and checklist", 2)
+            _table(doc, ["Framework", "Item", "Status", "Note"], [[r["Framework"], r["Item"], r["Status"], r["Note"]] for r in fw_rows])
+        stand = sorted({l.region or "?" for l in s3.lines if l.factor_basis.startswith("international")})
+        if stand:
+            doc.add_paragraph("Stand-in factors: some lines use international-norm factors (regions: " + ", ".join(stand) + ") because no factor for the reporting country is loaded for that item.")
         doc.add_paragraph("Spend-based lines use US supply-chain factors and are rough. Travel and freight factors from the UK DESNZ set are UK-based. "
                           "No numeric uncertainty range is given because the free sources publish none for these factors.")
         for sec, row, msg in s3.errors:

@@ -197,3 +197,10 @@ The **Start here** tab has the full searchable glossary and a four-question quiz
 - Read the **Standards** tab to see how this connects to GHG Protocol, GRI, IFRS S2 and ESRS.
 - Open **Data and sources** to see every factor and its link.
 - Want to learn more? The GHG Protocol website (ghgprotocol.org) has free guides, and EPA's Emission Factors Hub (epa.gov) is the source for the US factors used here.
+
+
+## Scope 3: choose your framework and your country
+
+On the **Screen** page, pick the framework(s) you report under (GHG Protocol, IFRS S2, ESRS, GRI, CDP, SBTi, California SB 253, or other). The app shows what each expects and, on **Scope 3 results**, a checklist of what is done and what is still to do. The checklist is not a legal opinion.
+
+Factor lists start with factors for the country in the sidebar. If none are loaded for that category, you see international norm factors (UK or US) and each such line is labelled "stand-in". Categories 8 and 10 to 15 stay optional: add your own factor and its source only if you have data.

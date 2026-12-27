@@ -173,7 +173,7 @@ with st.sidebar:
         year = st.number_input("Year", 2000, 2100, _y, key="year_other")
     else:
         year = int(_ypick or _y)
-    base_year = st.text_input("Base year (optional)", help="The year you compare future years against.")
+    base_year = st.text_input("Base year (optional)", help="The year you compare future years against.", key="base_year_txt")
     boundary = st.pills("Consolidation approach", ["Operational control", "Financial control", "Equity share"], default="Operational control",
                         key="boundary_pill",
                         help="Sets which operations you count. Pick one and use it every year (GHG Protocol Corporate Standard, Ch. 3). If unsure, 'Operational control' is the most common.") or "Operational control"
