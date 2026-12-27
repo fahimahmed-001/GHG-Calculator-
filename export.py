@@ -142,12 +142,18 @@ def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_di
             [14, 6, 26, 36, 14, 12, 16, 16, 24, 26])
     r = 2
     for section, rows_ in inputs.items():
+        if not isinstance(rows_, (list, tuple)):
+            continue  # settings such as "country" are not input rows
         for n, row in enumerate(rows_ or [], start=1):
-            item = row.get("fuel_id") or row.get("gas_id") or row.get("region_id") or ("Purchased steam and heat" if section == "steam" else "")
-            amount = row.get("amount") if row.get("amount") is not None else row.get("kwh")
+            item = row.get("fuel_id") or row.get("gas_id") or row.get("region_id") or row.get("vehicle_id") or ("Purchased steam and heat" if section == "steam" else "")
+            amount = row.get("amount")
+            if amount is None:
+                amount = row.get("kwh")
+            if amount is None:
+                amount = row.get("miles")
             if amount is None:
                 continue
-            vals = [section, n, row.get("label"), item, amount, row.get("unit") or ("kWh" if section == "electricity" else ""),
+            vals = [section, n, row.get("label"), item, amount, row.get("unit") or ("kWh" if section == "electricity" else "miles" if section == "vehicles" else ""),
                     row.get("re_kwh"), row.get("supplier_kwh"), row.get("supplier_rate"), row.get("residual_rate")]
             for j, v in enumerate(vals, start=1):
                 if isinstance(v, float) and v != v:

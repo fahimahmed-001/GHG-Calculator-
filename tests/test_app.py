@@ -50,3 +50,14 @@ def test_quick_calc_vehicle_miles():
     assert not at.exception and not at.error
     results = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
     assert results == ["5.2"]  # 10,000 miles, passenger car 2020: 5.172 kg, shown to 1 decimal
+
+
+def test_country_switch_to_canada_has_no_errors():
+    at = _app()
+    [s for s in at.sidebar.selectbox if s.label == "Country"][0].select("CA").run()
+    assert not at.exception
+    # Canada has grid factors but no fuel factors yet, so the sidebar warns about fuels
+    assert any("fuels in equipment" in w.value for w in at.sidebar.warning)
+    # electricity quick calc still works
+    [r for r in at.radio if r.label == "What did you use?"][0].set_value("Electricity").run()
+    assert not at.exception and not at.error

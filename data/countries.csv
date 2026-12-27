@@ -1,0 +1,40 @@
+country_code,country_name,region_group
+US,United States,North America
+CA,Canada,North America
+AT,Austria,EU
+BE,Belgium,EU
+BG,Bulgaria,EU
+HR,Croatia,EU
+CY,Cyprus,EU
+CZ,Czechia,EU
+DK,Denmark,EU
+EE,Estonia,EU
+FI,Finland,EU
+FR,France,EU
+DE,Germany,EU
+GR,Greece,EU
+HU,Hungary,EU
+IE,Ireland,EU
+IT,Italy,EU
+LV,Latvia,EU
+LT,Lithuania,EU
+LU,Luxembourg,EU
+MT,Malta,EU
+NL,Netherlands,EU
+PL,Poland,EU
+PT,Portugal,EU
+RO,Romania,EU
+SK,Slovakia,EU
+SI,Slovenia,EU
+ES,Spain,EU
+SE,Sweden,EU
+GB,United Kingdom,Europe (non-EU)
+AU,Australia,Asia-Pacific
+SG,Singapore,Asia-Pacific
+BD,Bangladesh,South Asia
+IN,India,South Asia
+PK,Pakistan,South Asia
+SA,Saudi Arabia,Middle East
+AE,United Arab Emirates,Middle East
+BR,Brazil,Latin America
+CL,Chile,Latin America

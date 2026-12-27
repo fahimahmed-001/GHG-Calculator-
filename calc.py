@@ -51,6 +51,8 @@ class Data:
     data_dir: str
     vehicles: dict = field(default_factory=dict)        # (vehicle_id, model_year) -> row
     vehicle_types: dict = field(default_factory=dict)   # vehicle_id -> vehicle_type name
+    countries: dict = field(default_factory=dict)       # country_code -> {country_name, region_group}
+    vehicle_country: dict = field(default_factory=dict) # vehicle_id -> country_code
 
 
 @lru_cache(maxsize=4)
@@ -75,9 +77,9 @@ def _load(data_dir: str) -> Data:
     for r in _read(p / "purchased_energy_factors.csv"):
         for k in ["co2_kg_per_unit", "ch4_g_per_unit", "n2o_g_per_unit"]:
             r[k] = _num(r[k])
-        purchased[r["factor_id"]] = r
+        purchased[(r["factor_id"], r.get("country") or "US")] = r
     standards = _read(p / "standards_map.csv")
-    vehicles, vehicle_types = {}, {}
+    vehicles, vehicle_types, vehicle_country = {}, {}, {}
     veh_file = p / "vehicle_ch4_n2o_factors.csv"
     if veh_file.exists():
         for r in _read(veh_file):
@@ -86,7 +88,12 @@ def _load(data_dir: str) -> Data:
             r["n2o_g_per_mile"] = _num(r["n2o_g_per_mile"])
             vehicles[(r["vehicle_id"], r["model_year"])] = r
             vehicle_types[r["vehicle_id"]] = r["vehicle_type"]
-    return Data(gwp, fuels, grid, purchased, standards, str(p), vehicles, vehicle_types)
+            vehicle_country[r["vehicle_id"]] = r.get("country") or "US"
+    countries = {}
+    cfile = p / "countries.csv"
+    if cfile.exists():
+        countries = {r["country_code"]: r for r in _read(cfile)}
+    return Data(gwp, fuels, grid, purchased, standards, str(p), vehicles, vehicle_types, countries, vehicle_country)
 
 
 def load_data(data_dir=None) -> Data:
@@ -376,10 +383,13 @@ def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: st
     )
 
 
-def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str = "") -> list[Line]:
+def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str = "", country: str = "US") -> list[Line]:
     """Purchased steam or heat. Returns a location-based and a market-based line (same default factor)."""
     _check_amount(amount)
-    f = d.purchased["STEAM_HEAT"]
+    if ("STEAM_HEAT", country) not in d.purchased:
+        raise MissingFactorError(f"No default steam or heat factor is loaded for {country}. "
+                                 "Enter your supplier's factor, or add a row to data/purchased_energy_factors.csv.")
+    f = d.purchased[("STEAM_HEAT", country)]
     mmbtu = U.convert(amount, unit, f["unit"])
     co2 = mmbtu * f["co2_kg_per_unit"]
     ch4_kg = mmbtu * f["ch4_g_per_unit"] / 1000.0
@@ -491,7 +501,8 @@ def calculate_inventory(inputs: dict, gwp_version: str = "AR6", data_dir=None) -
         return out
     run("electricity", inputs.get("electricity"), elec)
     run("steam", inputs.get("steam"), lambda r: calc_steam(
-        d, r.get("amount"), r.get("unit") or "mmBtu", gwp_version, r.get("label") or ""))
+        d, r.get("amount"), r.get("unit") or "mmBtu", gwp_version, r.get("label") or "",
+        country=inputs.get("country") or "US"))
     return Inventory(lines=lines, errors=errors, gwp_version=gwp_version.upper(), summary=summarize(lines))
 
 
@@ -515,4 +526,20 @@ def sources_used(lines: list[Line]) -> list[tuple]:
         if key not in seen:
             seen.add(key)
             out.append(key)
+    return out
+
+
+def countries_with_data(d: Data) -> dict:
+    """country_code -> which tables have rows: {'grid': n, 'fuels': n, 'vehicles': n, 'steam': n}."""
+    out: dict = {}
+    def bump(code, key):
+        out.setdefault(code, {"grid": 0, "fuels": 0, "vehicles": 0, "steam": 0})[key] += 1
+    for r in d.grid.values():
+        bump(r["country"], "grid")
+    for r in d.fuels.values():
+        bump(r["country"], "fuels")
+    for r in d.vehicles.values():
+        bump(r["country"], "vehicles")
+    for (_, code) in d.purchased:
+        bump(code, "steam")
     return out
