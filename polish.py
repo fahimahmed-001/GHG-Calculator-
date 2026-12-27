@@ -196,7 +196,7 @@ def sankey_svg(items, total_label="Scope 3") -> str:
     W, H, pad, gap = 760, max(260, 34 * len(items) + 40), 20, 8
     inner = H - 2 * pad - gap * (len(items) - 1)
     colors = ["#1f9d55", "#2fb36b", "#46c37d", "#0f7a45", "#5fd08f", "#14804a", "#7bdba2", "#0b6a3b", "#8fe3b0", "#198a52"]
-    x0, x1, bw = 150, 560, 16
+    x0, x1, bw = 150, 360, 16
     parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Scope 3 flow by category" xmlns="http://www.w3.org/2000/svg">']
     left_h = H - 2 * pad
     y_left, y_right = pad, pad
