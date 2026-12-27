@@ -299,3 +299,30 @@ def test_india_grid_10000_kwh():
     line = calc.calc_electricity_location(D, "WW-IN", 10000, "AR5")
     assert line.co2e_kg == pytest.approx(6657.0)
     assert any("CO2e only" in w for w in line.warnings)
+
+
+def test_ipcc_default_diesel_per_tonne_ar5():
+    # 1 tonne gas/diesel oil: CO2 74,100 kg/TJ x 43.0 GJ/t = 3,186.3 kg; CH4 3 kg/TJ -> 129 g x 28; N2O 0.6 kg/TJ -> 25.8 g x 265
+    line = calc.calc_fuel(D, "IPCC_STAT_DIESEL_T", 1, "tonne", "AR5")
+    assert line.co2e_kg == pytest.approx(3186.3 + 0.129 * 28 + 0.0258 * 265)
+
+
+def test_ipcc_natural_gas_per_gj():
+    line = calc.calc_fuel(D, "IPCC_STAT_NG_GJ", 100, "GJ", "AR5")
+    assert line.co2e_kg == pytest.approx(5610 + 0.1 * 28 + 0.01 * 265)
+
+
+def test_ipcc_rows_are_sourced_and_hidden_from_country_list():
+    rows = [f for f in D.fuels.values() if f["country"] == "IPCC"]
+    assert len(rows) == 34 and all(r["source_url"] and r["source_table"] for r in rows)
+    assert not any(r["unit"] == "litre" for r in rows)
+
+
+def test_india_app_uses_ipcc_fuels():
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"), default_timeout=60).run()
+    sel = [s for s in at.selectbox if s.label == "Country"][0]
+    assert "IPCC" not in sel.options
+    sel.select("IN").run()
+    assert not at.exception

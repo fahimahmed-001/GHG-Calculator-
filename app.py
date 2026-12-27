@@ -22,7 +22,7 @@ D = calc.load_data()
 # ----------------------------------------------------------------- helpers
 COVERAGE = calc.countries_with_data(D)
 # Countries that can be picked: those with at least a grid factor or a fuel factor loaded.
-AVAILABLE = [c for c in D.countries if c in COVERAGE and (COVERAGE[c]["grid"] or COVERAGE[c]["fuels"])]
+AVAILABLE = [c for c in D.countries if c in COVERAGE and (COVERAGE[c]["grid"] or COVERAGE[c]["fuels"]) and D.countries[c]["region_group"] != "Default table"]
 NONE_LOADED = "(none loaded for this country yet)"
 FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ", "kWh"]
 STEAM_UNITS = ["mmBtu", "therm", "GJ", "kWh"]
@@ -180,8 +180,11 @@ def _opts(m: dict) -> dict:
 # Country-filtered lookups (rebuilt on every run, after the country is chosen above)
 # EU member states share one EU fuel table (EU ETS Regulation 2018/2066, Annex VI)
 FUEL_COUNTRY = "EU" if D.countries[country]["region_group"] == "EU" else country
-STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary" and f["country"] == FUEL_COUNTRY}
-MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile" and f["country"] == FUEL_COUNTRY}
+# A country with no national fuel table uses the generic IPCC 2006 Tier 1 defaults (country code "IPCC")
+FUEL_TABLE = FUEL_COUNTRY if COVERAGE.get(FUEL_COUNTRY, {}).get("fuels") else "IPCC"
+USES_IPCC = FUEL_TABLE == "IPCC"
+STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary" and f["country"] == FUEL_TABLE}
+MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile" and f["country"] == FUEL_TABLE}
 REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant", "blend", "ods")}
 VEH = {name: vid for vid, name in D.vehicle_types.items() if D.vehicle_country.get(vid) == country}
 VEH_LATEST = max((y for (v, y) in D.vehicles if D.vehicle_country.get(v) == country), default=None)
@@ -192,6 +195,8 @@ HAS_STEAM = bool(HEAT)
 HAS_RESIDUAL = any(D.residual.get(r["country"], {}).get("status") == "PUBLISHED" for r in D.grid.values() if r["country"] == country)
 CNAME = D.countries[country]["country_name"]
 IS_US = country == "US"
+if USES_IPCC:
+    st.sidebar.info(f"No national fuel table for {D.countries[country]['country_name']}. Fuels use the generic IPCC 2006 Tier 1 defaults (per GJ or per tonne, not per litre).")
 for _label, _m in (("fuels in equipment", STAT), ("vehicle fuels", MOB), ("grid regions", REGION)):
     if not _m:
         st.sidebar.warning(f"No {_label} are loaded for {CNAME} yet. Pick another country, or enter nothing in that table.")
@@ -632,7 +637,7 @@ with tab_about:
 - **EU (all 27 states):** grid electricity (EEA 2023), stationary fuels and road fuels in litres (CO2 from EU ETS Annex VI; CH4 and N2O from IPCC 2006 defaults), AIB residual mix 2025 for market-based Scope 2 (direct CO2 only; none for Austria and the Netherlands), and generic district heat defaults by plant type (EN 15316-4-5). Per-kilometre EU vehicle factors are not loaded.
 - **Australia:** NGA Factors 2026: state and national grid factors, the national residual mix (0.79), and 19 fuel rows (natural gas, CNG, diesel, petrol, LPG, kerosene, heating and fuel oil, four coals, vehicle diesel, petrol and LPG, heavy-duty diesel by Euro class). CO2 is separate; CH4 and N2O are DCCEEW's own CO2-e and ignore the AR5/AR6 switch.
 - **Singapore:** grid electricity only (EMA 2024, CO2 only). No Singapore fuel table is loaded yet.
-- **All other countries (about 170, incl. India, Pakistan, Bangladesh, Brazil, Chile, Saudi Arabia, UAE):** grid electricity only, from Ember (latest year, CC BY 4.0). Ember uses IPCC lifecycle factors, so these numbers include upstream and construction emissions and are higher than a stack-only factor for clean grids. They are not national Scope 2 factors. Fuels and heat are not loaded for these countries yet. Use your own fuel factor or a utility factor where you have one.
+- **All other countries (about 170, incl. India, Pakistan, Bangladesh, Brazil, Chile, Saudi Arabia, UAE):** grid electricity only, from Ember (latest year, CC BY 4.0). Ember uses IPCC lifecycle factors, so these numbers include upstream and construction emissions and are higher than a stack-only factor for clean grids. They are not national Scope 2 factors. Fuels use the generic IPCC 2006 Tier 1 defaults (per GJ or per tonne). Heat is not loaded.
 - **United Kingdom:** DESNZ 2026 factors: 100 fuel rows (litres, tonnes, cubic metres or kWh), UK grid electricity, UK heat and steam, plus the AIB residual mix. CH4 and N2O are the published CO2e values, so they ignore the AR5/AR6 switch. Scope 3 and UK vehicle-distance factors are not loaded.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
 - **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.

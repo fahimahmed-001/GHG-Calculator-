@@ -9,9 +9,9 @@ Rule for every phase: a factor goes in only if it has a published source, table 
 | 3 | EU: all 27 member states Done: grid (EEA), stationary fuels (EU ETS Annex VI), road fuels in litres (with IPCC CH4 and N2O), AIB 2025 residual mix, generic district heat defaults (EN 15316-4-5). Not done: per-km EU vehicle factors (no verified source found), country-specific heat factors, ESRS E1-6 mapping | Mostly done |
 | 4 | United Kingdom: DESNZ 2026 fuels (100 rows), grid, heat and steam; AIB residual mix. Not loaded: UK distance-based vehicle factors, Scope 3, grid transmission losses | Done |
 | 5A | Australia: grid by state, national residual mix, 19 fuel rows (NGA Factors 2026 workbook). Singapore: grid only (EMA 2024). Singapore fuels not loaded | Done (partly) |
-| 5B | Brazil, Chile, Saudi Arabia, UAE: grid from Ember (lifecycle). National sources and fuels not loaded: no readable official source found yet | Done (grid only) |
-| 5C | India, Pakistan, Bangladesh: grid from Ember (lifecycle). India CEA v22.0 (FY2025-26) could not be read, so no national value is loaded. Fuels not loaded | Done (grid only) |
-| 5D | Worldwide grid layer: 177 countries from Ember Yearly Electricity Data (latest year, lifecycle basis). Fuels and heat to follow | Done (grid only) |
+| 5B | Brazil, Chile, Saudi Arabia, UAE: grid from Ember (lifecycle). National sources and fuels not loaded: no readable official source found yet | Done (grid + IPCC fuels) |
+| 5C | India, Pakistan, Bangladesh: grid from Ember (lifecycle). India CEA v22.0 (FY2025-26) could not be read, so no national value is loaded. Fuels not loaded | Done (grid + IPCC fuels) |
+| 5D | Worldwide grid layer: 177 countries from Ember Yearly Electricity Data (latest year, lifecycle basis). Fuels and heat to follow | Done (grid + IPCC fuels) |
 | (old) 6 | Brazil and Chile (national inventories and grid operators) | Planned |
 | 7 | Saudi Arabia and UAE | Planned |
 | 8 | India, Pakistan and Bangladesh (CEA grid factors; national data where it exists) | Planned |
