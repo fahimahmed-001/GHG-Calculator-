@@ -186,7 +186,10 @@ REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant
 VEH = {name: vid for vid, name in D.vehicle_types.items() if D.vehicle_country.get(vid) == country}
 VEH_LATEST = max((y for (v, y) in D.vehicles if D.vehicle_country.get(v) == country), default=None)
 REGION = {r["region_name"]: k for k, r in D.grid.items() if r["country"] == country}
-HAS_STEAM = ("STEAM_HEAT", country) in D.purchased
+_PC = FUEL_COUNTRY
+HEAT = {f["name"]: fid for (fid, c), f in D.purchased.items() if c == _PC}
+HAS_STEAM = bool(HEAT)
+HAS_RESIDUAL = any(D.residual.get(r["country"], {}).get("status") == "PUBLISHED" for r in D.grid.values() if r["country"] == country)
 CNAME = D.countries[country]["country_name"]
 IS_US = country == "US"
 for _label, _m in (("fuels in equipment", STAT), ("vehicle fuels", MOB), ("grid regions", REGION)):
@@ -333,8 +336,9 @@ with tab_in2:
                "kWh covered by qualifying certificates or contracts (counted as zero), kWh with a supplier-specific rate, and a residual mix rate for the rest.")
     df_el = frame({"Label": "object", "Grid region": "object", "kWh": "float64",
                    "Certificate kWh (counted as 0)": "float64", "Supplier-specific kWh": "float64",
-                   "Supplier rate (kg CO2e/MWh)": "float64", "Residual mix rate (kg CO2e/MWh)": "float64"},
-                  [["EXAMPLE head office", "eGRID ERCT - ERCOT All", 1_200_000.0, None, None, None, None]] if examples and IS_US else [])
+                   "Supplier rate (kg CO2e/MWh)": "float64", "Residual mix rate (kg CO2e/MWh)": "float64",
+                   "Use AIB residual mix for the rest": "bool"},
+                  [["EXAMPLE head office", "eGRID ERCT - ERCOT All", 1_200_000.0, None, None, None, None, False]] if examples and IS_US else [])
     ele = st.data_editor(df_el, num_rows="dynamic", key=f"ele{k}", width="stretch", column_config={
         "Label": st.column_config.TextColumn(width="medium"),
         "Grid region": st.column_config.SelectboxColumn(options=list(_opts(REGION)), required=True, width="large"),
@@ -342,16 +346,25 @@ with tab_in2:
         "Certificate kWh (counted as 0)": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
         "Supplier-specific kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
         "Supplier rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
-        "Residual mix rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium")})
+        "Residual mix rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
+        "Use AIB residual mix for the rest": st.column_config.CheckboxColumn(width="medium")})
+    if HAS_RESIDUAL:
+        st.caption("Tick the last box to fill the rest of your kWh with the AIB European residual mix 2025 for this country. "
+                   "Careful: AIB counts direct CO2 only (no CH4 or N2O), so the result can be lower than CO2e. "
+                   "A rate you type in the residual mix column wins over the AIB value.")
 
     st.subheader("Purchased steam or heat from a network")
-    if HAS_STEAM:
+    if HAS_STEAM and IS_US:
         st.caption("Uses the EPA default for steam and heat (natural gas boiler at 80% efficiency). Use your supplier's factor if you have one.")
+    elif HAS_STEAM:
+        st.caption("Pick the type of heat plant behind your network. These are generic European defaults (EN 15316-4-5, CO2 only). "
+                   "Your heat supplier's own factor is better if you have one.")
     else:
         st.caption(f"No default steam or heat factor is loaded for {CNAME} yet, so rows here will show an error.")
-    df_st = frame({"Label": "object", "Amount": "float64", "Unit": "object"}, [])
+    df_st = frame({"Label": "object", "Heat source": "object", "Amount": "float64", "Unit": "object"}, [])
     stm = st.data_editor(df_st, num_rows="dynamic", key=f"stm{k}", width="stretch", column_config={
         "Label": st.column_config.TextColumn(width="medium"),
+        "Heat source": st.column_config.SelectboxColumn(options=list(_opts(HEAT)), required=False, width="large"),
         "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
         "Unit": st.column_config.SelectboxColumn(options=STEAM_UNITS, required=True, width="small")})
 
@@ -367,8 +380,9 @@ inputs = {
     "electricity": rows_from(ele, REGION, "Grid region", "region_id", {
         "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh",
         "Supplier-specific kWh": "supplier_kwh", "Supplier rate (kg CO2e/MWh)": "supplier_rate",
-        "Residual mix rate (kg CO2e/MWh)": "residual_rate"}),
-    "steam": [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit"))}
+        "Residual mix rate (kg CO2e/MWh)": "residual_rate", "Use AIB residual mix for the rest": "use_residual_mix"}),
+    "steam": [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit")),
+               "factor_id": HEAT.get(r.get("Heat source")) if r.get("Heat source") else None}
               for r in stm.to_dict("records")],
 }
 inv = calc.calculate_inventory(inputs, gwp_version)
@@ -615,6 +629,7 @@ with tab_about:
 - **PFCs from industrial processes** (for example aluminium smelting or chip making) are not included. Only PFC leaks entered as a mass are.
 - **Process emissions and waste-water emissions** are not included.
 - **Canada:** grid electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Vehicle CH4 and N2O and a steam default are not loaded yet.
+- **EU (all 27 states):** grid electricity (EEA 2023), stationary fuels and road fuels in litres (CO2 from EU ETS Annex VI; CH4 and N2O from IPCC 2006 defaults), AIB residual mix 2025 for market-based Scope 2 (direct CO2 only; none for Austria and the Netherlands), and generic district heat defaults by plant type (EN 15316-4-5). Per-kilometre EU vehicle factors are not loaded.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
 - **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
 - **What-if and equivalents** are simple illustrations, not forecasts.

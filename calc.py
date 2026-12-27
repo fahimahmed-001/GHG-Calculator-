@@ -53,6 +53,7 @@ class Data:
     vehicle_types: dict = field(default_factory=dict)   # vehicle_id -> vehicle_type name
     countries: dict = field(default_factory=dict)       # country_code -> {country_name, region_group}
     vehicle_country: dict = field(default_factory=dict) # vehicle_id -> country_code
+    residual: dict = field(default_factory=dict)        # country_code -> residual mix row (AIB)
 
 
 @lru_cache(maxsize=4)
@@ -93,7 +94,13 @@ def _load(data_dir: str) -> Data:
     cfile = p / "countries.csv"
     if cfile.exists():
         countries = {r["country_code"]: r for r in _read(cfile)}
-    return Data(gwp, fuels, grid, purchased, standards, str(p), vehicles, vehicle_types, countries, vehicle_country)
+    residual = {}
+    rfile = p / "residual_mix_factors.csv"
+    if rfile.exists():
+        for r in _read(rfile):
+            r["co2_g_per_kwh"] = _num(r["co2_g_per_kwh"])
+            residual[r["country"]] = r
+    return Data(gwp, fuels, grid, purchased, standards, str(p), vehicles, vehicle_types, countries, vehicle_country, residual)
 
 
 def load_data(data_dir=None) -> Data:
@@ -339,7 +346,8 @@ def calc_electricity_location(d: Data, region_id: str, kwh: float, gwp_version: 
 def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: str, label: str = "",
                             re_kwh: float = 0.0, supplier_kwh: float = 0.0,
                             supplier_rate_kg_per_mwh: float | None = None,
-                            residual_rate_kg_per_mwh: float | None = None) -> Line:
+                            residual_rate_kg_per_mwh: float | None = None,
+                            use_residual_mix: bool = False) -> Line:
     """Scope 2 market-based, from what the organisation bought.
 
     * re_kwh: kWh covered by certificates or contracts that meet the Scope 2 Quality Criteria (counted as zero).
@@ -365,10 +373,23 @@ def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: st
         co2e += U.convert(supplier_kwh, "kWh", "MWh") * supplier_rate_kg_per_mwh
         parts.append(f"{supplier_kwh:g} kWh at {supplier_rate_kg_per_mwh:g} kg/MWh (supplier)")
     rest = kwh - re_kwh - supplier_kwh
+    used_aib = False
+    if rest > 1e-9 and residual_rate_kg_per_mwh is None and use_residual_mix:
+        ctry = d.grid[region_id]["country"]
+        rm = d.residual.get(ctry)
+        if rm is None:
+            warnings.append("No residual mix is loaded for this country, so the location-based factor is used.")
+        elif rm["status"] != "PUBLISHED" or rm["co2_g_per_kwh"] is None:
+            warnings.append("AIB publishes no usable residual mix for this country (listed NA), so the location-based factor is used. "
+                            "Enter a rate from your supplier or regulator.")
+        else:
+            residual_rate_kg_per_mwh = rm["co2_g_per_kwh"]  # g/kWh equals kg/MWh
+            warnings.append(f"AIB residual mix {rm['year']} counts direct CO2 only (no CH4, N2O or losses), so it may understate CO2e.")
+            used_aib = True
     if rest > 1e-9:
         if residual_rate_kg_per_mwh is not None:
             co2e += U.convert(rest, "kWh", "MWh") * residual_rate_kg_per_mwh
-            parts.append(f"{rest:g} kWh at {residual_rate_kg_per_mwh:g} kg/MWh (residual mix)")
+            parts.append(f"{rest:g} kWh at {residual_rate_kg_per_mwh:g} kg/MWh (" + ("AIB residual mix" if used_aib else "residual mix") + ")")
         else:
             loc = calc_electricity_location(d, region_id, rest, gwp_version)
             co2e += loc.co2e_kg
@@ -384,17 +405,23 @@ def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: st
     )
 
 
-def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str = "", country: str = "US") -> list[Line]:
+def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str = "", country: str = "US",
+               factor_id: str | None = None) -> list[Line]:
     """Purchased steam or heat. Returns a location-based and a market-based line (same default factor)."""
     _check_amount(amount)
-    if ("STEAM_HEAT", country) not in d.purchased:
+    fid = factor_id or "STEAM_HEAT"
+    pc = fuel_country(d, country)
+    key = (fid, pc)
+    if key not in d.purchased:
+        if factor_id is None and any(c == pc for (_, c) in d.purchased):
+            raise MissingFactorError(f"Choose a heat source for {country}: several defaults are loaded and none is a single default.")
         raise MissingFactorError(f"No default steam or heat factor is loaded for {country}. "
                                  "Enter your supplier's factor, or add a row to data/purchased_energy_factors.csv.")
-    f = d.purchased[("STEAM_HEAT", country)]
-    mmbtu = U.convert(amount, unit, f["unit"])
+    f = d.purchased[key]
+    mmbtu = U.convert(amount, unit, f["unit"])  # converted to the factor's own unit (mmBtu or kWh)
     co2 = mmbtu * f["co2_kg_per_unit"]
-    ch4_kg = mmbtu * f["ch4_g_per_unit"] / 1000.0
-    n2o_kg = mmbtu * f["n2o_g_per_unit"] / 1000.0
+    ch4_kg = mmbtu * (f["ch4_g_per_unit"] or 0.0) / 1000.0
+    n2o_kg = mmbtu * (f["n2o_g_per_unit"] or 0.0) / 1000.0
     co2e = _total(d, gwp_version, co2, ch4_kg, n2o_kg)
     out = []
     for basis, ltype in (("scope2_location", "scope2_steam"), ("scope2_market", "scope2_steam")):
@@ -404,7 +431,7 @@ def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str =
         out.append(Line(
             basis=basis, line_type=ltype, category="Purchased steam and heat", activity=f["name"],
             label=label, amount=amount, unit=unit, co2_kg=co2, ch4_kg=ch4_kg, n2o_kg=n2o_kg, co2e_kg=co2e,
-            factor_note=f"{f['co2_kg_per_unit']} kg CO2/mmBtu; {f['ch4_g_per_unit']} g CH4/mmBtu; {f['n2o_g_per_unit']} g N2O/mmBtu",
+            factor_note=f"{f['co2_kg_per_unit']} kg CO2/{f['unit']}; {f['ch4_g_per_unit'] or 0} g CH4/{f['unit']}; {f['n2o_g_per_unit'] or 0} g N2O/{f['unit']}",
             source=f"{f['source']}, {f['source_table']}", source_url=f["source_url"], warnings=w))
     return out
 
@@ -498,12 +525,13 @@ def calculate_inventory(inputs: dict, gwp_version: str = "AR6", data_dir=None) -
             re_kwh=0.0 if _blank(r.get("re_kwh")) else r.get("re_kwh"),
             supplier_kwh=0.0 if _blank(r.get("supplier_kwh")) else r.get("supplier_kwh"),
             supplier_rate_kg_per_mwh=None if _blank(r.get("supplier_rate")) else r.get("supplier_rate"),
-            residual_rate_kg_per_mwh=None if _blank(r.get("residual_rate")) else r.get("residual_rate")))
+            residual_rate_kg_per_mwh=None if _blank(r.get("residual_rate")) else r.get("residual_rate"),
+            use_residual_mix=bool(r.get("use_residual_mix"))))
         return out
     run("electricity", inputs.get("electricity"), elec)
     run("steam", inputs.get("steam"), lambda r: calc_steam(
         d, r.get("amount"), r.get("unit") or "mmBtu", gwp_version, r.get("label") or "",
-        country=inputs.get("country") or "US"))
+        country=inputs.get("country") or "US", factor_id=r.get("factor_id")))
     return Inventory(lines=lines, errors=errors, gwp_version=gwp_version.upper(), summary=summarize(lines))
 
 
@@ -528,6 +556,13 @@ def sources_used(lines: list[Line]) -> list[tuple]:
             seen.add(key)
             out.append(key)
     return out
+
+
+def fuel_country(d: Data, country: str) -> str:
+    """Country whose fuel and heat tables apply. EU member states share the 'EU' tables."""
+    if country in d.countries and d.countries[country]["region_group"] == "EU":
+        return "EU"
+    return country
 
 
 def countries_with_data(d: Data) -> dict:

@@ -122,4 +122,80 @@ def test_us_fuel_in_energy_units_still_works():
 
 def test_eu_fuel_rows_have_sources():
     eu = [f for f in D.fuels.values() if f["country"] == "EU"]
-    assert len(eu) == 13 and all(f["source_url"] and f["source_table"] for f in eu)
+    assert len(eu) == 16 and all(f["source_url"] and f["source_table"] for f in eu)
+
+
+# ---- EU gap items: road fuels in litres, AIB residual mix, heat defaults
+def test_eu_petrol_100_litres():
+    # CO2 69.3 t/TJ x 32 MJ/l = 2.2176 kg/l; CH4 25 kg/TJ, N2O 8.0 kg/TJ (IPCC catalyst)
+    line = calc.calc_fuel(D, "EU_MOB_GAS", 100, "litre", "AR6")
+    assert line.co2_kg == pytest.approx(221.76)
+    assert line.ch4_kg == pytest.approx(100 * 32e-6 * 25)      # 0.08 kg
+    assert line.n2o_kg == pytest.approx(100 * 32e-6 * 8.0)     # 0.0256 kg
+
+
+def test_eu_diesel_100_litres():
+    line = calc.calc_fuel(D, "EU_MOB_DIESEL", 100, "litre", "AR6")
+    assert line.co2_kg == pytest.approx(266.76)
+    assert line.ch4_kg == pytest.approx(100 * 36e-6 * 3.9)
+
+
+def test_eu_road_fuel_rows_cite_sources():
+    for i in ("EU_MOB_GAS", "EU_MOB_GAS_UNC", "EU_MOB_DIESEL"):
+        f = D.fuels[i]
+        assert f["unit"] == "litre" and f["source_url"] and "IPCC" in f["source"]
+
+
+def test_aib_table_matches_report():
+    assert D.residual["DE"]["co2_g_per_kwh"] == 701.47
+    assert D.residual["FR"]["co2_g_per_kwh"] == 17.11
+    assert D.residual["PL"]["co2_g_per_kwh"] == 726.96
+    assert len([r for r in D.residual.values() if r["status"] == "PUBLISHED"]) == 26
+    for c in ("AT", "NL"):
+        assert D.residual[c]["co2_g_per_kwh"] is None and D.residual[c]["status"] == "NOT_APPLICABLE"
+
+
+def test_market_based_uses_aib_for_the_rest():
+    # Germany: 10,000 kWh, 4,000 kWh certificates, rest 6,000 kWh x 701.47 kg/MWh = 4,208.82 kg
+    line = calc.calc_electricity_market(D, "EU-DE", 10_000, "AR6", re_kwh=4_000, use_residual_mix=True)
+    assert line.co2e_kg == pytest.approx(6 * 701.47)
+    assert any("direct CO2 only" in w for w in line.warnings)
+
+
+def test_typed_residual_rate_beats_aib():
+    line = calc.calc_electricity_market(D, "EU-DE", 1_000, "AR6", residual_rate_kg_per_mwh=100, use_residual_mix=True)
+    assert line.co2e_kg == pytest.approx(100.0)
+
+
+def test_austria_falls_back_with_warning():
+    line = calc.calc_electricity_market(D, "EU-AT", 1_000, "AR6", use_residual_mix=True)
+    assert line.co2e_kg == pytest.approx(85.0)  # EEA location-based 85 g/kWh
+    assert any("NA" in w for w in line.warnings)
+
+
+def test_eu_heat_sources():
+    # 10,000 kWh gas boiler heat at 310 g/kWh = 3,100 kg; gas CHP at 160 = 1,600 kg
+    assert calc.calc_steam(D, 10_000, "kWh", "AR6", country="DE", factor_id="HEAT_EU_BOILER_GAS")[0].co2e_kg == pytest.approx(3100.0)
+    assert calc.calc_steam(D, 10, "MWh", "AR6", country="FR", factor_id="HEAT_EU_CHP_GAS")[0].co2e_kg == pytest.approx(1600.0)
+
+
+def test_eu_heat_needs_a_choice():
+    with pytest.raises(calc.MissingFactorError):
+        calc.calc_steam(D, 100, "kWh", "AR6", country="DE")
+
+
+def test_us_steam_default_unchanged():
+    assert calc.calc_steam(D, 1, "mmBtu", "AR6", country="US")[0].co2_kg == pytest.approx(66.33)
+
+
+def test_inventory_and_export_with_eu_items(tmp_path):
+    import export
+    inputs = {"country": "DE",
+              "mobile": [{"fuel_id": "EU_MOB_DIESEL", "amount": 100, "unit": "litre"}],
+              "electricity": [{"region_id": "EU-DE", "kwh": 10_000, "re_kwh": 4_000, "use_residual_mix": True}],
+              "steam": [{"factor_id": "HEAT_EU_BOILER_GAS", "amount": 10_000, "unit": "kWh"}]}
+    inv = calc.calculate_inventory(inputs, "AR6")
+    assert not inv.errors
+    assert inv.summary["scope2_market_t"] == pytest.approx((6 * 701.47 + 3100) / 1000, rel=1e-6)
+    data = export.export_inventory_xlsx(inv, {"org": "Test", "year": 2025}, inputs)
+    assert len(data) > 1000
