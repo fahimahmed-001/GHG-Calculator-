@@ -281,3 +281,21 @@ def test_au_2026_gas_split_is_kept():
 def test_au_coal_tonnes():
     # bituminous coal 10 t: 270 GJ x (90 + 0.04 + 0.2) = 24,364.8 kg
     assert calc.calc_fuel(D, "AU_STAT_COAL_BITUMINOUS", 10, "tonne", "AR6").co2e_kg == pytest.approx(24364.8)
+
+
+def test_worldwide_layer_is_loaded_and_labelled():
+    ww = [g for g in D.grid.values() if g["region_id"].startswith("WW-")]
+    assert len(ww) >= 170
+    # no worldwide row overrides a country that has its own national source
+    assert not any(g["country"] in {"US", "CA", "GB", "AU", "SG", "DE", "FR"} for g in ww)
+    for g in ww:
+        assert g["source"].startswith("Ember") and g["source_url"] and g["source_table"]
+        assert "Lifecycle" in g["notes"] and g["co2e_published"] is not None
+    assert len(D.countries) >= 200
+
+
+def test_india_grid_10000_kwh():
+    # Ember 2025 India 665.7 g/kWh -> 6,657 kg CO2e
+    line = calc.calc_electricity_location(D, "WW-IN", 10000, "AR5")
+    assert line.co2e_kg == pytest.approx(6657.0)
+    assert any("CO2e only" in w for w in line.warnings)
