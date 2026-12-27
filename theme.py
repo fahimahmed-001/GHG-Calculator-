@@ -31,6 +31,16 @@ CSS = """
 .devcard .k {font-size:.72rem; letter-spacing:.08em; color:#5e7a6a;} .devcard .n {font-size:1.3rem; font-weight:700; color:#0b4a2d; margin:2px 0 8px 0;}
 .devcard .r {font-size:.95rem; line-height:1.7; color:#1c3a2a;}
 .devcard a.li {display:inline-block; margin-top:10px; background:#1f9d55; color:#fff !important; padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.9rem;}
+.flow {background:#fff; border:1px solid #d3e8da; border-radius:16px; padding:16px 18px; margin:0 0 14px 0; box-shadow:0 1px 4px rgba(20,80,50,.08);}
+.flow .fh {font-weight:700; color:#0b4a2d; margin-bottom:10px;}
+.flow .fr {display:flex; align-items:stretch; gap:6px; flex-wrap:wrap;}
+.flow .fb {flex:1; min-width:110px; background:#e6f6ec; border-radius:12px; padding:10px 8px; text-align:center; display:flex; flex-direction:column; gap:2px; animation:pop .6s ease both;}
+.flow .fb:nth-child(3) {animation-delay:.15s;} .flow .fb:nth-child(5) {animation-delay:.3s;} .flow .fb:nth-child(7) {animation-delay:.45s;} .flow .fb:nth-child(9) {animation-delay:.6s;}
+.flow .fb b {color:#0b4a2d; font-size:.95rem;} .flow .fb span {color:#4a6b58; font-size:.78rem;}
+.flow .fin {background:#1f9d55;} .flow .fin b, .flow .fin span {color:#fff;}
+.flow .fo {align-self:center; font-size:1.4rem; font-weight:700; color:#1f9d55;}
+.flow .ff {margin-top:10px; font-size:.85rem; color:#3d6b52; text-align:center;}
+@keyframes pop {from {opacity:0; transform:translateY(8px);} to {opacity:1; transform:none;}}
 /* main steps: big white cards */
 .stTabs [data-baseweb="tab-list"] {gap:10px; background:transparent; padding:2px 0 8px 0; flex-wrap:wrap;}
 .stTabs [data-baseweb="tab"] {background:#ffffff; border:1.5px solid #d3e8da; border-radius:14px; padding:12px 22px; height:auto;

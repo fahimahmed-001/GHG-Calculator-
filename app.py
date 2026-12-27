@@ -433,6 +433,13 @@ stepper_slot.markdown(_stepper(min(_done, 3)), unsafe_allow_html=True)
 with tab_start:
     n1 = sum(1 for l in inv.lines if l.basis == "scope1")
     n2 = sum(1 for l in inv.lines if l.basis == "scope2_location")
+    st.markdown("""<div class="flow"><div class="fh">How every number is made</div><div class="fr">
+<div class="fb"><b>Activity</b><span>litres of fuel, kWh of power</span></div><div class="fo">&times;</div>
+<div class="fb"><b>Emission factor</b><span>kg of each gas per unit</span></div><div class="fo">=</div>
+<div class="fb"><b>Mass of each gas</b><span>CO2, CH4, N2O</span></div><div class="fo">&times;</div>
+<div class="fb"><b>GWP</b><span>warming power vs CO2</span></div><div class="fo">=</div>
+<div class="fb fin"><b>CO2e</b><span>one total, in tonnes</span></div></div>
+<div class="ff">CO2e = (CO2 &times; GWP of CO2) + (CH4 &times; GWP of CH4) + (N2O &times; GWP of N2O)</div></div>""", unsafe_allow_html=True)
     st.markdown("## What would you like to do?")
     st.caption("Pick one big button. You can change your mind any time.")
 
