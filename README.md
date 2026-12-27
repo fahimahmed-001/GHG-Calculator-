@@ -1,5 +1,8 @@
 # GHG Calculator: Scope 1 and Scope 2
 
+**[Open the live calculator](https://calculate-ghg.streamlit.app/)** · [User manual](docs/USER_MANUAL.md)
+
+
 A free, open-source calculator for greenhouse gas (GHG) emissions from **fuel burned (Scope 1)**, **refrigerant leaks (Scope 1)** and **purchased electricity, steam and heat (Scope 2)**.
 
 Every result shows the **emission factor, its source and the standards** it supports. Every factor lives in a plain CSV file with a link to where it came from, so anyone can check it.
@@ -72,7 +75,7 @@ GitHub Pages cannot run Python, so use **Streamlit Community Cloud** (free) to h
 1. Create a new public repository on GitHub named `ghg-calculator`.
 2. Upload these files (or run `git init`, `git add .`, `git commit`, `git remote add origin ...`, `git push`).
 3. Go to <https://share.streamlit.io>, sign in with GitHub, choose **Create app**, pick the repository, branch `main` and file `app.py`, then deploy.
-4. Copy the app link into this README and into your GitHub profile.
+4. Copy the app link into this README and into your GitHub profile. This project's live app: <https://calculate-ghg.streamlit.app/>.
 5. In the repository **Settings > Pages / About**, add topics such as `ghg-protocol`, `scope-1`, `scope-2`, `emissions`, `sustainability`, `streamlit`.
 
 The tests also run on every push through `.github/workflows/tests.yml`.
