@@ -184,7 +184,7 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
         if n2o_pu is None and heat is not None and f["n2o_g_per_mmbtu"] is not None:
             n2o_pu = heat * f["n2o_g_per_mmbtu"]
         if ch4_pu is None or n2o_pu is None:
-            warnings.append("CO2 only here. For CH4 and N2O, add the miles driven in the vehicle miles table.")
+            warnings.append("CO2 only here: no CH4 and N2O factor is loaded for this fuel. For road vehicles with a vehicle miles table, add the miles; otherwise enter your own factors.")
             ch4_pu = ch4_pu or 0.0
             n2o_pu = n2o_pu or 0.0
         ch4_g, n2o_g = qty * ch4_pu, qty * n2o_pu

@@ -161,7 +161,7 @@ Use **Quick calc**. Keep AR6 selected.
 - Old refrigerants that harm the ozone layer (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are **not** added to Scope 1.
 - Leaks of PFC gases count in Scope 1. PFCs made by industrial processes are not included.
 - Process emissions and other sources are not included.
-- Canada: electricity only. Canadian fuel factors are not included yet.
+- Canada: electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Canadian vehicle CH4 and N2O per km and a steam default are not loaded yet.
 - The **Standards** tab says what has been checked from the source and what you should check yourself.
 - When you practise, use the example data or your own school or home bills. Do not share other people's private records.
 - If your numbers will be used for a real report, ask a teacher, supervisor or sustainability professional to review them first.

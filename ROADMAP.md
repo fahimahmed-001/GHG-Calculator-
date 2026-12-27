@@ -4,7 +4,7 @@ Rule for every phase: a factor goes in only if it has a published source, table 
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | Canada: fuel factors and vehicle CH4/N2O (ECCC) | Waiting for source tables |
+| 1 | Canada: fuel factors (ECCC) done; vehicle CH4/N2O not in the ECCC source supplied | Fuels done |
 | 2 | Country selector and country-aware data tables | Done |
 | 3 | EU: all 27 member states. Fuels (EU ETS Reg. 2018/2066 defaults), grid (one consistent source), residual mixes for market-based, ESRS E1-6 mapping | Planned |
 | 4 | United Kingdom (DESNZ conversion factors, grid, units) | Planned |

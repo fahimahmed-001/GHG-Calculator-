@@ -106,7 +106,7 @@ Data files:
 - **Vehicle CH4 and N2O** are calculated from miles driven (EPA Hub 2025, Table 3). The table covers gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (Hub Table 4 is not loaded). Check a few values against the EPA PDF before you rely on them.
 - **Ozone-depleting refrigerants** (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are not added to Scope 1. **PFC leaks** entered as a mass count in Scope 1. PFCs from industrial processes are not included.
 - **Process emissions** and waste-water emissions are not included.
-- **Canada:** grid electricity only. The Canadian values are generation intensity in CO2e, marked preliminary in the source, and are not recalculated when you change the GWP version. Canadian fuel factors are not included yet.
+- **Canada:** grid electricity only. The Canadian values are generation intensity in CO2e, marked preliminary in the source, and are not recalculated when you change the GWP version. Canadian fuel factors come from the ECCC Emission Factors and Reference Values document (2025 tables).
 - **R-410A, R-404A and R-407C under AR6** are calculated by this project from the standard blend mix because the GHG Protocol table does not list blends. AR5 blend values are EPA's own. Check your supplier's data sheet.
 - **Market-based Scope 2** counts certificates as zero only because you tell it to. You must check them against the Scope 2 Quality Criteria. If you give no residual mix rate, the location-based factor is used for the rest and the line is flagged.
 - **Natural gas:** converting from cubic metres to standard cubic feet is a pure volume conversion and does not adjust for gas reference temperature.
@@ -116,7 +116,7 @@ Data files:
 
 1. Scope 3 (15 categories) with spend-based and average-data methods
 2. Vehicle CH4 and N2O by distance
-3. Canadian fuel factors and consumption-based grid factors
+3. Consumption-based Canadian grid factors
 4. UK and EU factors
 5. Base-year recalculation and year-on-year comparison
 

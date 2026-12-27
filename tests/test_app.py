@@ -56,8 +56,10 @@ def test_country_switch_to_canada_has_no_errors():
     at = _app()
     [s for s in at.sidebar.selectbox if s.label == "Country"][0].select("CA").run()
     assert not at.exception
-    # Canada has grid factors but no fuel factors yet, so the sidebar warns about fuels
-    assert any("fuels in equipment" in w.value for w in at.sidebar.warning)
-    # electricity quick calc still works
-    [r for r in at.radio if r.label == "What did you use?"][0].set_value("Electricity").run()
+    assert not at.sidebar.warning  # Canada now has fuels, vehicle fuels and grid regions
+    radio = [r for r in at.radio if r.label == "What did you use?"][0]
+    radio.set_value("Fuel in equipment").run()
     assert not at.exception and not at.error
+    assert [m.value for m in at.metric if m.label == "Result (kg CO2e)"]  # natural gas 1000 m3 default gives a result
+    [r for r in at.radio if r.label == "What did you use?"][0].set_value("Vehicle miles (CH4 and N2O)").run()
+    assert not at.exception  # no Canadian vehicle table: shows a note instead of failing

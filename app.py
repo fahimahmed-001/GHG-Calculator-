@@ -612,7 +612,7 @@ with tab_about:
 - **Ozone-depleting refrigerants** (CFCs, HCFCs such as R-22) are shown on their own line and are not added to Scope 1.
 - **PFCs from industrial processes** (for example aluminium smelting or chip making) are not included. Only PFC leaks entered as a mass are.
 - **Process emissions and waste-water emissions** are not included.
-- **Canada:** grid electricity only. Canadian fuel factors are not included yet.
+- **Canada:** grid electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Vehicle CH4 and N2O and a steam default are not loaded yet.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
 - **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
 - **What-if and equivalents** are simple illustrations, not forecasts.
