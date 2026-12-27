@@ -7,7 +7,9 @@ CSS = """
 [data-testid="stHeader"] {background: transparent;}
 .hero {border-radius:18px; overflow:hidden; margin:-0.5rem 0 1rem 0; min-height:260px;
   box-shadow:0 6px 20px rgba(20,80,50,.18); background:#0e5a3a; position:relative;}
-.hero svg {position:absolute; left:0; top:0; width:100%; height:100%;}
+.hero > svg {position:absolute; left:0; top:0; width:100%; height:100%;}
+[data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a, .stMarkdown h3 a {display:none !important;}
+.hero h1 svg, .hero .txt svg {display:none !important;}
 .hero .txt {position:relative; padding:26px 30px; max-width:56%;}
 .hero h1 {margin:0; padding:0; font-size:2.1rem; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
 .hero p {margin:.4rem 0 0 0; font-size:1rem; color:#e4f7ea;}
