@@ -15,6 +15,7 @@ import streamlit as st
 import calc
 import export
 import nav
+import polish
 import features
 import theme
 import ui_extra
@@ -178,7 +179,8 @@ with st.sidebar:
                            help="Sets which fuel, grid and vehicle factors you can pick. All countries are listed; some use generic IPCC defaults.")
     gwp_version = st.segmented_control("GWP values (100-year)", ["AR6", "AR5"], default="AR6", key="gwp_seg",
                                        help="GWP = how much warming a gas causes compared with CO2. GHG Protocol recommends the latest values (AR6). Some US programs still use AR5.") or "AR6"
-    examples = st.toggle("Start with example data", value=True, help="Switch off to clear the example rows. The example numbers are made up.")
+    examples = st.toggle("Start with example data", value=True, key="ex_toggle", help="Switch off to clear the example rows. The example numbers are made up.")
+    night = st.toggle("Night banner", value=False, key="night_banner", help="Switch the top banner to a night sky.")
     tips_on = st.toggle("Show beginner tips", value=True, help="Blue help boxes that explain each step in plain words.")
 
 
@@ -226,11 +228,20 @@ def tip(text: str) -> None:
         st.info(text, icon="💡")
 
 
+def _load_example() -> None:
+    st.session_state["ex_toggle"] = True
+
+
+def empty_state(title: str, text: str, key: str) -> None:
+    st.markdown(polish.empty_state_html(title, text), unsafe_allow_html=True)
+    st.button("Load example data", icon=":material/science:", key=key, on_click=_load_example)
+
+
 CREATOR_NAME = "Fahim Ahmed"
 CREATOR_BIO = "EHS and sustainability professional with about 9 years in ESG work; MSc Sustainability Studies student at Texas State University."
 LINKEDIN_URL = "https://www.linkedin.com/in/fahimahmed01/"
 st.markdown(theme.CSS, unsafe_allow_html=True)
-st.markdown(theme.HERO, unsafe_allow_html=True)
+st.markdown(polish.hero_variant(theme.HERO, bool(st.session_state.get("night_banner", False))), unsafe_allow_html=True)
 
 _P = nav.render()
 tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
@@ -473,10 +484,15 @@ with tab_start:
     cars = tot / float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"]) if tot else 0
     m3.metric("Like cars driven for a year", f"{cars:,.0f}")
     if not inv.lines:
-        st.warning("Nothing yet. Press **Try the example** to see it work.")
+        empty_state("Nothing here yet", "Add your first fuel or bill, or load the example to see how it works.", "es_start")
     else:
         st.success("Nice. Open **3. See results** for the full answer.")
     st.caption("Car comparison uses a US average from the EPA. It is just to help you picture the size.")
+
+    st.markdown("### Your badges")
+    _tr = st.session_state.get("target_result") or {}
+    _bd = polish.badges(inv, _tr.get("status") in ("on_track", "off_track"), len(st.session_state.get("sites_df", [])) > 0)
+    st.markdown(polish.badges_html(_bd), unsafe_allow_html=True)
 
     st.markdown("### The 3 big ideas")
     c1, c2, c3 = st.columns(3)
@@ -536,7 +552,7 @@ with tab_res:
     for section, row, msg in inv.errors:
         st.error(f"{section}, row {row}: {msg}")
     if not inv.lines:
-        st.warning("No lines calculated yet. Add amounts in the input tabs.")
+        empty_state("No results yet", "Add amounts in step 2, or load the example data to see how results look.", "es_res")
     else:
         sid = {t: ", ".join(s["map_id"] for s in calc.standards_for(D, [t])) for t in {l.line_type for l in inv.lines}}
         all_bases = ["Scope 1", "Scope 2 location-based", "Scope 2 market-based"]
@@ -550,11 +566,15 @@ with tab_res:
             "Factor used": l.factor_note, "Source": l.source,
             "Standards (see Standards tab)": sid[l.line_type], "Notes": " | ".join(l.warnings),
         } for l in shown_lines])
-        st.dataframe(table, width="stretch", hide_index=True, column_config={
-            "CO2e (t)": st.column_config.NumberColumn(format="%.4f", width="small"),
-            "Amount": st.column_config.NumberColumn(format="%.2f", width="small"),
-            "Factor used": st.column_config.TextColumn(width="large"),
-            "Source": st.column_config.TextColumn(width="large")})
+        st.markdown(polish.results_table_html([{
+            "scope": scope_label(l.basis), "activity": l.activity, "label": l.label, "amount": l.amount, "unit": l.unit,
+            "co2e_t": l.co2e_t, "factor": l.factor_note, "source": l.source} for l in shown_lines]), unsafe_allow_html=True)
+        with st.expander("Full detail table (sortable, with standards and notes)"):
+            st.dataframe(table, width="stretch", hide_index=True, column_config={
+                "CO2e (t)": st.column_config.NumberColumn(format="%.4f", width="small"),
+                "Amount": st.column_config.NumberColumn(format="%.2f", width="small"),
+                "Factor used": st.column_config.TextColumn(width="large"),
+                "Source": st.column_config.TextColumn(width="large")})
 
         left, right = st.columns(2)
         with left:
@@ -591,6 +611,16 @@ with tab_res:
         st.download_button("Download Excel record (inputs, factors, results, standards)", xlsx,
                            file_name=f"GHG_inventory_{int(year)}.xlsx",
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+        st.subheader("Share your result")
+        st.caption("A picture you can post. It shows Scope 1 plus Scope 2 location-based, and says it is an estimate, not assured.")
+        _cn = st.text_input("Name on the card", key="card_name", placeholder=org or "Your name or organisation")
+        _ref = float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"])
+        _sc_tot = S["scope1_t"] + S["scope2_location_t"]
+        _png = polish.story_card_png(_cn or org, int(year), CNAME, gwp_version, S["scope1_t"], S["scope2_location_t"],
+                                     _sc_tot / _ref if _ref else 0.0)
+        st.image(_png, width=520)
+        st.download_button("Download card (PNG)", _png, file_name=f"footprint_card_{int(year)}.png", mime="image/png", key="dl_card")
 
         st.subheader("Disclosure check")
         st.caption("What this tool gives you for the common Scope 1 and 2 disclosures, and what you still need to add. This is a prompt, not a compliance opinion.")

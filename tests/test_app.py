@@ -41,7 +41,7 @@ def test_no_example_data_shows_warning_not_error():
     box = [c for c in at.toggle if c.label == "Start with example data"][0]
     box.set_value(False).run()
     assert not at.exception
-    assert any(("Nothing entered yet" in w.value or "Nothing yet" in w.value) for w in at.warning)
+    assert any("Nothing here yet" in m.value for m in at.markdown)
 
 
 def test_quick_calc_vehicle_miles():

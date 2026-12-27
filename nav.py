@@ -28,6 +28,11 @@ def _go_sub(step: int, sid: str) -> None:
     st.session_state[f"nav_sub_{step}"] = sid
 
 
+def _go_mobile() -> None:
+    labels = [f"{i + 1}. {n}" for i, n in enumerate(STEPS)]
+    st.session_state["nav_step"] = labels.index(st.session_state["nav_mobile"])
+
+
 def active_panel() -> str:
     step = st.session_state.get("nav_step", 0)
     if step == 0:
@@ -49,17 +54,23 @@ def css(active: str, step: int) -> str:
 def render() -> dict:
     """Draw both navigation bars and return {panel id: container}."""
     step = st.session_state.get("nav_step", 0)
-    cols = st.columns(len(STEPS), gap=None)
-    for i, (c, name) in enumerate(zip(cols, STEPS)):
-        c.button(f"{i + 1}. {name}", key=f"nav_s{i}", on_click=_go_step, args=(i,), use_container_width=True)
+    labels = [f"{i + 1}. {n}" for i, n in enumerate(STEPS)]
+    with st.container(key="nav_desktop"):
+        cols = st.columns(len(STEPS), gap=None)
+        for i, (c, name) in enumerate(zip(cols, STEPS)):
+            c.button(f"{i + 1}. {name}", key=f"nav_s{i}", on_click=_go_step, args=(i,), use_container_width=True)
+    with st.container(key="nav_mobile_box"):
+        st.session_state["nav_mobile"] = labels[step]
+        st.selectbox("Go to step", labels, key="nav_mobile", on_change=_go_mobile, label_visibility="collapsed")
     if step in SUBS:
         st.caption(HINTS[step])
         items = SUBS[step]
-        for row in range(0, len(items), 5):
-            chunk = items[row:row + 5]
-            cs = st.columns(5)
-            for c, (sid, icon, label) in zip(cs, chunk):
-                c.button(label, icon=f":material/{icon}:", key=f"sub_{sid}", on_click=_go_sub, args=(step, sid), use_container_width=True)
+        with st.container(key="subtiles"):
+            for row in range(0, len(items), 5):
+                chunk = items[row:row + 5]
+                cs = st.columns(5)
+                for c, (sid, icon, label) in zip(cs, chunk):
+                    c.button(label, icon=f":material/{icon}:", key=f"sub_{sid}", on_click=_go_sub, args=(step, sid), use_container_width=True)
     panels = {p: st.container(key=f"p_{p}") for p in ALL_PANELS}
     st.markdown(css(active_panel(), step), unsafe_allow_html=True)
     return panels

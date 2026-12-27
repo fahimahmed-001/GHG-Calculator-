@@ -79,6 +79,41 @@ div.stButton > button, div.stDownloadButton > button {background:#1f9d55; color:
 div.stButton > button:hover, div.stDownloadButton > button:hover {background:#0e7a40; color:#fff;}
 [data-testid="stAlert"] {border-radius:12px;}
 h2, h3 {color:#0e5a3a;}
+/* polish: motion, badges, empty state, table, mobile */
+@keyframes pulse {0%,100%{transform:scale(1);opacity:.22} 50%{transform:scale(1.18);opacity:.34}}
+.sunp {transform-origin:center; transform-box:fill-box; animation:pulse 4s ease-in-out infinite;}
+@keyframes tw {0%,100%{opacity:.25} 50%{opacity:1}}
+.star {animation:tw 2.4s ease-in-out infinite;}
+@media (prefers-reduced-motion: reduce) {.blade,.cloud,.star,.sunp,.flow .fb {animation:none !important;}}
+.empty {text-align:center; background:#fff; border:1px dashed #b7dcc4; border-radius:16px; padding:18px 12px 10px 12px; margin:6px 0 8px 0;}
+.empty .et {font-size:1.1rem; font-weight:700; color:#0b4a2d; margin-top:2px;} .empty .ex {font-size:.92rem; color:#4a6b58; margin-top:2px;}
+.bdrow {display:flex; gap:10px; flex-wrap:wrap; margin:4px 0;}
+.bd {width:104px; text-align:center; font-size:.78rem; color:#2f5f46; line-height:1.2;}
+.bd .bi {font-family:'Material Symbols Rounded'; font-feature-settings:'liga'; font-size:26px; width:52px; height:52px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; margin:0 auto 4px auto; background:#e6f6ec; color:#0e7a40; border:2px solid #1f9d55;}
+.bd.off {color:#8a9b92;} .bd.off .bi {background:#eef3ef; color:#a3b2aa; border:2px dashed #c9d6ce;}
+.bdn {font-size:.82rem; color:#4a6b58; margin-top:4px;}
+.rtwrap {max-height:420px; overflow:auto; border:1px solid #d3e8da; border-radius:14px; background:#fff;}
+table.rt {width:100%; border-collapse:separate; border-spacing:0; font-size:.88rem;}
+table.rt th {position:sticky; top:0; background:#e6f6ec; color:#0b4a2d; text-align:left; padding:9px 10px; font-weight:600; z-index:1;}
+table.rt td {padding:8px 10px; border-top:1px solid #eef3ef; vertical-align:top; color:#1c3a2a;}
+table.rt tr:hover td {background:#f6fbf8;}
+table.rt .num {text-align:right; font-weight:600; font-variant-numeric:tabular-nums;} table.rt .sm {font-size:.76rem; color:#5e7a6a;}
+table.rt .shr {min-width:110px;} .pb {height:8px; border-radius:4px; background:#eef3ef; margin-bottom:2px; overflow:hidden;} .pb div {height:8px; border-radius:4px;}
+.s1 {background:#d85a30;} .s2 {background:#378add;} .so {background:#8a9b92;}
+.sp {display:inline-block; font-size:.74rem; color:#fff; border-radius:999px; padding:1px 9px; white-space:nowrap;}
+.up {font-size:.72rem; border-radius:6px; padding:1px 7px; margin-left:2px; white-space:nowrap;}
+.up.en {background:#e6f1fb; color:#0c447c;} .up.vol {background:#faeeda; color:#633806;} .up.mass {background:#eaf3de; color:#27500a;}
+.up.dist {background:#eeedfe; color:#3c3489;} .up.oth {background:#efefef; color:#444;}
+@media (max-width: 760px) {
+  .hero .txt {max-width:100%; padding:18px 18px;} .hero h1 {font-size:1.5rem;} .hero {min-height:230px;}
+  .st-key-nav_desktop {display:none;}
+  .st-key-subtiles [data-testid="stHorizontalBlock"] {flex-direction:row !important; flex-wrap:wrap !important; gap:8px !important;}
+  .st-key-subtiles [data-testid="stColumn"] {flex:1 1 30% !important; min-width:30% !important; width:auto !important;}
+  div[class*="st-key-sub_"] .stButton > button {min-height:76px; font-size:.82rem;}
+  .devcard {flex-direction:column; align-items:center; text-align:center;}
+}
+@media (min-width: 761px) {.st-key-nav_mobile_box {display:none;}}
 </style>
 """
 
