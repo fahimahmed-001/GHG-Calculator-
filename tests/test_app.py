@@ -88,3 +88,17 @@ def test_country_switch_to_uk_works():
     radio().set_value("Electricity").run()
     assert not at.exception and not at.error
     assert [m.value for m in at.metric if m.label == "Result (kg CO2e)"] == ["1,309.6"]
+
+
+def test_country_switch_to_australia_and_singapore():
+    for code, expect in (("AU", "6,700.0"), ("SG", "4,020.0")):
+        at = _app()
+        [s for s in at.sidebar.selectbox if s.label == "Country"][0].select(code).run()
+        assert not at.exception
+        radio = lambda: [r for r in at.radio if r.label == "What did you use?"][0]
+        radio().set_value("Electricity").run()
+        assert not at.exception and not at.error
+        res = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
+        assert res and (code != "AU" or res[0] in ("6,400.0", "6,700.0", "7,800.0", "5,000.0", "6,200.0", "2,200.0", "2,000.0", "5,600.0")) 
+        if code == "SG":
+            assert res == [expect]

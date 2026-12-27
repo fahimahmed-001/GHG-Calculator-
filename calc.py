@@ -190,7 +190,8 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
         if f.get("co2e_other_kg_per_unit") is not None:
             other_pub = qty * f["co2e_other_kg_per_unit"]
             ch4_pu = n2o_pu = 0.0
-            warnings.append("CH4 and N2O are included as published CO2e (the source's own GWPs) and do not change with the GWP version.")
+            warnings.append("Published as CO2e (the source's own GWPs, no gas split): this does not change with the GWP version." if not f["co2_kg_per_unit"] else
+                            "CH4 and N2O are included as published CO2e (the source's own GWPs) and do not change with the GWP version.")
         heat = f["heat_content_mmbtu_per_unit"]
         if ch4_pu is None and heat is not None and f["ch4_g_per_mmbtu"] is not None:
             ch4_pu = heat * f["ch4_g_per_mmbtu"]
@@ -379,6 +380,7 @@ def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: st
         parts.append(f"{supplier_kwh:g} kWh at {supplier_rate_kg_per_mwh:g} kg/MWh (supplier)")
     rest = kwh - re_kwh - supplier_kwh
     used_aib = False
+    res_name = "residual mix"
     if rest > 1e-9 and residual_rate_kg_per_mwh is None and use_residual_mix:
         ctry = d.grid[region_id]["country"]
         rm = d.residual.get(ctry)
@@ -389,12 +391,14 @@ def calc_electricity_market(d: Data, region_id: str, kwh: float, gwp_version: st
                             "Enter a rate from your supplier or regulator.")
         else:
             residual_rate_kg_per_mwh = rm["co2_g_per_kwh"]  # g/kWh equals kg/MWh
-            warnings.append(f"AIB residual mix {rm['year']} counts direct CO2 only (no CH4, N2O or losses), so it may understate CO2e.")
+            if rm.get("basis", "co2") == "co2":
+                warnings.append(f"AIB residual mix {rm['year']} counts direct CO2 only (no CH4, N2O or losses), so it may understate CO2e.")
             used_aib = True
+            res_name = rm.get("short_name") or "residual mix"
     if rest > 1e-9:
         if residual_rate_kg_per_mwh is not None:
             co2e += U.convert(rest, "kWh", "MWh") * residual_rate_kg_per_mwh
-            parts.append(f"{rest:g} kWh at {residual_rate_kg_per_mwh:g} kg/MWh (" + ("AIB residual mix" if used_aib else "residual mix") + ")")
+            parts.append(f"{rest:g} kWh at {residual_rate_kg_per_mwh:g} kg/MWh (" + (res_name if used_aib else "residual mix") + ")")
         else:
             loc = calc_electricity_location(d, region_id, rest, gwp_version)
             co2e += loc.co2e_kg

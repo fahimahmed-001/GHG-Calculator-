@@ -150,7 +150,7 @@ def test_aib_table_matches_report():
     assert D.residual["DE"]["co2_g_per_kwh"] == 701.47
     assert D.residual["FR"]["co2_g_per_kwh"] == 17.11
     assert D.residual["PL"]["co2_g_per_kwh"] == 726.96
-    assert len([r for r in D.residual.values() if r["status"] == "PUBLISHED"]) == 26
+    assert len([r for r in D.residual.values() if r["status"] == "PUBLISHED" and r.get("basis") == "co2"]) == 26
     for c in ("AT", "NL"):
         assert D.residual[c]["co2_g_per_kwh"] is None and D.residual[c]["status"] == "NOT_APPLICABLE"
 
@@ -239,3 +239,34 @@ def test_uk_rows_cite_sources_and_scope1_total_includes_published_part():
     inv = calc.calculate_inventory({"country": "GB", "stationary": [
         {"fuel_id": "GB_STAT_NATURAL_GAS_M3", "amount": 1000, "unit": "m3"}]}, "AR6")
     assert inv.summary["scope1_t"] == pytest.approx(2.02633)
+
+
+# ---- Phase 5 Wave A: Australia and Singapore
+def test_au_diesel_100_litres():
+    # 38.6 GJ/kL x 70.20 kg CO2-e/GJ = 2709.72 kg/kL -> 100 L = 270.972 kg
+    assert calc.calc_fuel(D, "AU_STAT_DIESEL", 100, "litre", "AR6").co2e_kg == pytest.approx(270.972)
+
+
+def test_au_vehicle_petrol_and_gas():
+    assert calc.calc_fuel(D, "AU_MOB_PETROL", 100, "litre", "AR6").co2e_kg == pytest.approx(34.2 * 67.62 / 10)
+    # natural gas 100 GJ = 5,153 kg; 10,000 kWh = 36 GJ -> 1,855.08 kg
+    assert calc.calc_fuel(D, "AU_STAT_NG_GJ", 100, "GJ", "AR6").co2e_kg == pytest.approx(5153.0)
+    assert calc.calc_fuel(D, "AU_STAT_NG_GJ", 10_000, "kWh", "AR5").co2e_kg == pytest.approx(36 * 51.53, rel=1e-4)
+
+
+def test_au_grid_and_residual():
+    assert calc.calc_electricity_location(D, "AU-VIC", 10_000, "AR6").co2e_kg == pytest.approx(7800.0)
+    m = calc.calc_electricity_market(D, "AU-NSW", 10_000, "AR6", re_kwh=2_000, use_residual_mix=True)
+    assert m.co2e_kg == pytest.approx(8 * 810.0)
+    assert not any("direct CO2 only" in w for w in m.warnings)
+    assert "Australian national residual mix" in m.factor_note
+
+
+def test_sg_grid():
+    assert calc.calc_electricity_location(D, "SG-GRID", 10_000, "AR6").co2e_kg == pytest.approx(4020.0)
+    assert D.residual.get("SG") is None
+
+
+def test_au_rows_have_sources():
+    au = [f for f in D.fuels.values() if f["country"] == "AU"]
+    assert len(au) == 9 and all(f["source_url"] and f["source_table"] for f in au)

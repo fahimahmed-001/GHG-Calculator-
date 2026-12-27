@@ -337,7 +337,7 @@ with tab_in2:
     df_el = frame({"Label": "object", "Grid region": "object", "kWh": "float64",
                    "Certificate kWh (counted as 0)": "float64", "Supplier-specific kWh": "float64",
                    "Supplier rate (kg CO2e/MWh)": "float64", "Residual mix rate (kg CO2e/MWh)": "float64",
-                   "Use AIB residual mix for the rest": "bool"},
+                   "Use residual mix for the rest": "bool"},
                   [["EXAMPLE head office", "eGRID ERCT - ERCOT All", 1_200_000.0, None, None, None, None, False]] if examples and IS_US else [])
     ele = st.data_editor(df_el, num_rows="dynamic", key=f"ele{k}", width="stretch", column_config={
         "Label": st.column_config.TextColumn(width="medium"),
@@ -347,11 +347,11 @@ with tab_in2:
         "Supplier-specific kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
         "Supplier rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
         "Residual mix rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
-        "Use AIB residual mix for the rest": st.column_config.CheckboxColumn(width="medium")})
+        "Use residual mix for the rest": st.column_config.CheckboxColumn(width="medium")})
     if HAS_RESIDUAL:
-        st.caption("Tick the last box to fill the rest of your kWh with the AIB European residual mix 2025 for this country. "
-                   "Careful: AIB counts direct CO2 only (no CH4 or N2O), so the result can be lower than CO2e. "
-                   "A rate you type in the residual mix column wins over the AIB value.")
+        st.caption("Tick the last box to fill the rest of your kWh with the published residual mix for this country "
+                   "(AIB 2025 in Europe, which counts direct CO2 only and can be lower than CO2e; the national NGA value in Australia). "
+                   "A rate you type in the residual mix column wins over the published value.")
 
     st.subheader("Purchased steam or heat from a network")
     if HAS_STEAM and IS_US:
@@ -380,7 +380,7 @@ inputs = {
     "electricity": rows_from(ele, REGION, "Grid region", "region_id", {
         "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh",
         "Supplier-specific kWh": "supplier_kwh", "Supplier rate (kg CO2e/MWh)": "supplier_rate",
-        "Residual mix rate (kg CO2e/MWh)": "residual_rate", "Use AIB residual mix for the rest": "use_residual_mix"}),
+        "Residual mix rate (kg CO2e/MWh)": "residual_rate", "Use residual mix for the rest": "use_residual_mix"}),
     "steam": [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit")),
                "factor_id": HEAT.get(r.get("Heat source")) if r.get("Heat source") else None}
               for r in stm.to_dict("records")],
@@ -630,6 +630,8 @@ with tab_about:
 - **Process emissions and waste-water emissions** are not included.
 - **Canada:** grid electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Vehicle CH4 and N2O and a steam default are not loaded yet.
 - **EU (all 27 states):** grid electricity (EEA 2023), stationary fuels and road fuels in litres (CO2 from EU ETS Annex VI; CH4 and N2O from IPCC 2006 defaults), AIB residual mix 2025 for market-based Scope 2 (direct CO2 only; none for Austria and the Netherlands), and generic district heat defaults by plant type (EN 15316-4-5). Per-kilometre EU vehicle factors are not loaded.
+- **Australia:** national and state grid factors, the national residual mix, and 9 fuel rows (natural gas, CNG, diesel, petrol, LPG, kerosene, vehicle diesel and petrol) from the NGA Factors 2025 edition as reproduced by the Dept of Finance. Published as CO2e with no gas split. The 2026 edition was not readable here, so check it before reporting.
+- **Singapore:** grid electricity only (EMA 2024, CO2 only). No Singapore fuel table is loaded yet.
 - **United Kingdom:** DESNZ 2026 factors: 100 fuel rows (litres, tonnes, cubic metres or kWh), UK grid electricity, UK heat and steam, plus the AIB residual mix. CH4 and N2O are the published CO2e values, so they ignore the AR5/AR6 switch. Scope 3 and UK vehicle-distance factors are not loaded.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
 - **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
