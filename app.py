@@ -158,20 +158,6 @@ QUIZ = [
 ]
 
 # ----------------------------------------------------------------- sidebar
-QUICK_COUNTRIES = ["US", "CA", "IN", "GB"]
-
-
-def _pill_to_country():
-    v = st.session_state.get("country_pill")
-    if v:
-        st.session_state["country_sel"] = v
-
-
-def _country_to_pill():
-    c = st.session_state.get("country_sel")
-    st.session_state["country_pill"] = c if c in QUICK_COUNTRIES else None
-
-
 with st.sidebar:
     st.header("Report settings")
     total_slot = st.empty()
@@ -187,9 +173,7 @@ with st.sidebar:
     boundary = st.pills("Consolidation approach", ["Operational control", "Financial control", "Equity share"], default="Operational control",
                         key="boundary_pill",
                         help="Sets which operations you count. Pick one and use it every year (GHG Protocol Corporate Standard, Ch. 3). If unsure, 'Operational control' is the most common.") or "Operational control"
-    st.pills("Quick country", QUICK_COUNTRIES, default="US", key="country_pill", on_change=_pill_to_country,
-             format_func=lambda c: D.countries[c]["country_name"].replace("United States of America", "United States").replace("United Kingdom of Great Britain and Northern Ireland", "UK"))
-    country = st.selectbox("Country", AVAILABLE, index=AVAILABLE.index("US"), key="country_sel", on_change=_country_to_pill,
+    country = st.selectbox("Country", AVAILABLE, index=AVAILABLE.index("US"), key="country_sel",
                            format_func=lambda c: D.countries[c]["country_name"],
                            help="Sets which fuel, grid and vehicle factors you can pick. All countries are listed; some use generic IPCC defaults.")
     gwp_version = st.segmented_control("GWP values (100-year)", ["AR6", "AR5"], default="AR6", key="gwp_seg",
@@ -686,6 +670,7 @@ with tab_whatif:
 with tab_std:
     st.subheader("Standards connected to this calculator")
     tip("A standard is a rulebook for how to measure and report emissions. Each row below says which part of this calculator it covers.")
+    st.caption("Standards rows checked against current sources on 27 Dec 2026. Rules keep changing, so open the source before you file.")
     st.caption("Each result line shows the IDs that apply to it. The Verification column says what has been confirmed from the source and what you should check yourself.")
     used = {l.line_type for l in inv.lines}
     only_used = st.checkbox("Show only standards that apply to my results", value=bool(used))
