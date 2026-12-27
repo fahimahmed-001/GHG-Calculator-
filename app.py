@@ -16,6 +16,8 @@ import calc
 import export
 import nav
 import polish
+import scope3 as S3mod
+import ui_scope3
 import features
 import theme
 import ui_extra
@@ -248,6 +250,38 @@ tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P
 tab_res, tab_whatif = _P["res"], _P["whatif"]
 tab_plan, tab_track, tab_sites, tab_cmp, tab_rep = _P["plan"], _P["track"], _P["sites"], _P["cmp"], _P["rep"]
 tab_std, tab_data, tab_learn, tab_about = _P["std"], _P["data"], _P["learn"], _P["about"]
+
+# ----------------------------------------------------------------- Scope 3
+ui_scope3.init_state()
+_S3D = S3mod.load_s3()
+S3INV = ui_scope3.inventory(gwp_version)
+with _P["s3_scr"]:
+    ui_scope3.panel_screen(_S3D)
+with _P["s3_trv"]:
+    ui_scope3.panel_physical(_S3D, {6: "Business travel", 7: "Employee commuting"}, "s3_trv", "Travel and commuting (Categories 6 and 7)",
+                             "Flights, hotel nights, trains, taxis, cars and commuting. Pick a factor, enter distance or nights, and add the line.",
+                             "Distance-based method: distance times a published factor. UK DESNZ flight factors marked 'With RF' include the aviation radiative-forcing uplift; US EPA factors count tank-to-wheel combustion only.",
+                             S3INV, gwp_version)
+with _P["s3_frt"]:
+    ui_scope3.panel_physical(_S3D, {4: "Upstream transport and distribution", 9: "Downstream transport and distribution"}, "s3_frt",
+                             "Freight (Categories 4 and 9)",
+                             "Goods moved by trucks, vans, trains, ships and planes. Enter the weight moved and the distance.",
+                             "Category 4 is transport you pay for or that brings you goods; Category 9 is transport of sold products when you do not pay for it.",
+                             S3INV, gwp_version)
+with _P["s3_wst"]:
+    ui_scope3.panel_physical(_S3D, {5: "Waste generated in operations", 12: "End-of-life of sold products"}, "s3_wst",
+                             "Waste (Category 5, and Category 12 end-of-life)",
+                             "Waste by material and by how it is treated: recycled, landfilled, combusted, composted or digested.",
+                             "US EPA factors are CO2e with AR4 GWPs and leave out avoided emissions. UK DESNZ factors are published as CO2e too.",
+                             S3INV, gwp_version)
+with _P["s3_eng"]:
+    ui_scope3.panel_energy(_S3D, D, S3INV, gwp_version)
+with _P["s3_buy"]:
+    st.info("Purchases (Categories 1 and 2) arrive in the next build step.")
+with _P["s3_oth"]:
+    st.info("Other categories arrive in a later build step.")
+with _P["s3_res"]:
+    st.metric("Scope 3 total so far (t CO2e)", f"{S3INV.summary['total_t']:,.3f}")
 
 k = f"{int(examples)}"
 

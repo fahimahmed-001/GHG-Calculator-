@@ -4,18 +4,22 @@ from __future__ import annotations
 
 import streamlit as st
 
-STEPS = ["Start", "Add numbers", "See results", "Do more"]
+STEPS = ["Start", "Add numbers", "See results", "Scope 3", "Do more"]
 # step index -> list of (id, material icon, label)
 SUBS = {
     1: [("quick", "bolt", "Quick try"), ("in1", "local_fire_department", "Fuel and leaks"), ("in2", "electric_bolt", "Electricity and heat")],
     2: [("res", "bar_chart", "My results"), ("whatif", "tune", "What-if")],
-    3: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
+    3: [("s3_scr", "fact_check", "1. Screen"), ("s3_trv", "flight", "Travel and commuting"), ("s3_frt", "local_shipping", "Freight"),
+        ("s3_wst", "recycling", "Waste"), ("s3_eng", "bolt", "Fuel and energy"), ("s3_buy", "shopping_cart", "Purchases"),
+        ("s3_oth", "account_tree", "Other categories"), ("s3_res", "insights", "Scope 3 results")],
+    4: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
         ("cmp", "public", "Compare countries"), ("rep", "description", "Report"), ("std", "verified", "Standards"),
         ("data", "database", "Data and sources"), ("learn", "school", "Learn"), ("about", "info", "About")],
 }
 HINTS = {1: "Add what you used. Start with Quick try if you just want to see how it works.",
          2: "Your totals, and sliders to test ideas.",
-         3: "Extra tools. You do not need these to get your answer."}
+         3: "Everything outside your own sites: travel, freight, waste, purchases and more. Start with Screen.",
+         4: "Extra tools. You do not need these to get your answer."}
 ALL_PANELS = ["start"] + [i for lst in SUBS.values() for i, _, _ in lst]
 
 
