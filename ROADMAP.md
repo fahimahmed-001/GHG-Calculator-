@@ -6,7 +6,7 @@ Rule for every phase: a factor goes in only if it has a published source, table 
 |---|---|---|
 | 1 | Canada: fuel factors (ECCC) done; vehicle CH4/N2O not in the ECCC source supplied | Fuels done |
 | 2 | Country selector and country-aware data tables | Done |
-| 3 | EU: all 27 member states. Fuels (EU ETS Reg. 2018/2066 defaults), grid (one consistent source), residual mixes for market-based, ESRS E1-6 mapping | Planned |
+| 3 | EU: all 27 member states (grid electricity from the EEA: done; fuels and residual mixes: next). Fuels (EU ETS Reg. 2018/2066 defaults), grid (one consistent source), residual mixes for market-based, ESRS E1-6 mapping | Planned |
 | 4 | United Kingdom (DESNZ conversion factors, grid, units) | Planned |
 | 5 | Australia and Singapore (NGA Factors; EMA grid factor) | Planned |
 | 6 | Brazil and Chile (national inventories and grid operators) | Planned |

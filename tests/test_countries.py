@@ -25,7 +25,7 @@ def test_target_country_list_is_complete():
 def test_coverage_counts():
     cov = calc.countries_with_data(D)
     assert cov["US"]["grid"] == 28 and cov["US"]["fuels"] == 24 and cov["US"]["steam"] == 1
-    assert cov["CA"]["grid"] == 14
+    assert cov["CA"]["grid"] == 14 and cov["DE"]["grid"] == 1
 
 
 def test_steam_default_is_country_specific():
@@ -65,3 +65,29 @@ def test_canada_fuels_have_sources_and_are_per_litre_or_m3():
     assert len(ca) == 27
     assert all(f["source"] and f["source_url"] and f["source_table"] for f in ca)
     assert all(f["unit"] in ("litre", "cubic metre") for f in ca)
+
+
+EEA_2023 = {"EE": 690, "PL": 614, "CY": 585, "CZ": 440, "MT": 342, "DE": 329, "BG": 281, "NL": 263, "IE": 260, "GR": 258,
+            "RO": 234, "IT": 225, "SI": 176, "ES": 158, "HU": 154, "BE": 145, "HR": 134, "LT": 124, "PT": 119, "DK": 94,
+            "AT": 85, "SK": 84, "LV": 67, "LU": 56, "FR": 50, "FI": 40, "SE": 8}
+
+
+def test_all_27_eu_states_have_a_grid_factor():
+    eu = {c for c, r in D.countries.items() if r["region_group"] == "EU" and c != "EU"}
+    assert eu == set(EEA_2023)
+    for code, v in EEA_2023.items():
+        row = D.grid[f"EU-{code}"]
+        assert row["co2e_published"] == v and row["year"] == "2023" and row["status"] == "PUBLISHED"
+        assert row["source"] and row["source_url"]
+
+
+def test_germany_10000_kwh():
+    # 10,000 kWh x 329 g/kWh = 3,290,000 g = 3,290 kg
+    line = calc.calc_electricity_location(D, "EU-DE", 10000, "AR6")
+    assert line.co2e_kg == pytest.approx(3290.0)
+
+
+def test_france_vs_poland_ordering():
+    fr = calc.calc_electricity_location(D, "EU-FR", 1000, "AR6").co2e_kg
+    pl = calc.calc_electricity_location(D, "EU-PL", 1000, "AR6").co2e_kg
+    assert fr == pytest.approx(50.0) and pl == pytest.approx(614.0)
