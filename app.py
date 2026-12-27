@@ -222,9 +222,9 @@ with top_start:
     tab_start = st.container()
 with top_add:
     st.caption("Add what you used. Start with the quick try if you just want to see how it works.")
-    tab_quick, tab_in1, tab_in2 = st.tabs(["Quick try", "Fuel and leaks (Scope 1)", "Electricity and heat (Scope 2)"])
+    tab_quick, tab_in1, tab_in2 = st.tabs([":material/bolt: Quick try", ":material/local_fire_department: Fuel and leaks", ":material/bolt: Electricity and heat"])
 with top_res:
-    tab_res, tab_whatif = st.tabs(["My results", "What-if sliders"])
+    tab_res, tab_whatif = st.tabs([":material/bar_chart: My results", ":material/tune: What-if sliders"])
 with top_more:
     st.caption("Extra tools. You do not need these to get your answer.")
     (tab_plan, tab_track, tab_sites, tab_cmp, tab_rep, tab_std, tab_data, tab_learn, tab_about) = st.tabs(
@@ -234,6 +234,7 @@ k = f"{int(examples)}"
 
 # ----------------------------------------------------------------- Quick calc
 with tab_quick:
+    st.caption("One number, instant answer.")
     st.subheader("Quick calc: try one number")
     tip("Pick what you used, type the amount, and the answer updates straight away. Nothing here is saved to your report.")
     kind = st.radio("What did you use?", ["Fuel in equipment", "Vehicle fuel", "Vehicle miles (CH4 and N2O)", "Refrigerant leak", "Electricity"], horizontal=True)
@@ -292,6 +293,7 @@ with tab_quick:
 
 # ----------------------------------------------------------------- Scope 1 inputs
 with tab_in1:
+    st.caption("Boilers, vehicles and refrigerants.")
     st.subheader("Fuel burned in equipment (boilers, generators, furnaces)")
     tip("Find the amount on your fuel or gas bill. Use the unit written on the bill. Add a row with the + at the bottom of the table. "
         "Click a cell to change it. Select a row and press Delete to remove it.")
@@ -350,6 +352,7 @@ with tab_in1:
 
 # ----------------------------------------------------------------- Scope 2 inputs
 with tab_in2:
+    st.caption("Power, steam and heat you buy.")
     st.subheader("Purchased electricity")
     tip("Use the kWh on your electricity bill and pick the grid region where the building is. The first three columns are enough. "
         "The last four columns are optional and only change the market-based number.")

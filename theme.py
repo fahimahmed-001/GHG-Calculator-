@@ -50,13 +50,13 @@ CSS = """
 .stTabs [aria-selected="true"] {background:#e6f6ec; border-color:#1f9d55; border-bottom:4px solid #1f9d55; box-shadow:0 4px 12px rgba(31,157,85,.22);}
 .stTabs [aria-selected="true"] p {color:#0b4a2d !important;}
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display:none;}
-/* sub tabs inside a step: light chips */
-.stTabs .stTabs [data-baseweb="tab-list"] {gap:6px; padding:0 0 6px 0;}
-.stTabs .stTabs [data-baseweb="tab"] {background:#eef6f0; border:1px solid transparent; border-radius:999px; padding:5px 15px; box-shadow:none;}
-.stTabs .stTabs [data-baseweb="tab"] p {font-size:.92rem; font-weight:500; color:#3d6b52;}
-.stTabs .stTabs [data-baseweb="tab"]:hover {background:#dff1e5; border-color:#9fd3b3; transform:none; box-shadow:none;}
-.stTabs .stTabs [aria-selected="true"] {background:#1f9d55; border:1px solid #1f9d55; box-shadow:none;}
-.stTabs .stTabs [aria-selected="true"] p {color:#ffffff !important;}
+/* sub tabs inside a step: mini cards */
+.stTabs .stTabs [data-baseweb="tab-list"] {gap:10px; padding:0 0 8px 0;}
+.stTabs .stTabs [data-baseweb="tab"] {background:#fff; border:1px solid #d3e8da; border-radius:12px; padding:10px 18px; box-shadow:none; transform:none;}
+.stTabs .stTabs [data-baseweb="tab"] p {font-size:.95rem; font-weight:500; color:#2f5f46;}
+.stTabs .stTabs [data-baseweb="tab"]:hover {border-color:#1f9d55; background:#f3fbf6; transform:none; box-shadow:none;}
+.stTabs .stTabs [aria-selected="true"] {background:#e6f6ec; border:2px solid #1f9d55; border-bottom:2px solid #1f9d55; box-shadow:none;}
+.stTabs .stTabs [aria-selected="true"] p {color:#0b4a2d !important; font-weight:600;}
 div.stButton > button, div.stDownloadButton > button {background:#1f9d55; color:#fff; border:0; border-radius:10px;}
 div.stButton > button:hover, div.stDownloadButton > button:hover {background:#0e7a40; color:#fff;}
 [data-testid="stAlert"] {border-radius:12px;}
