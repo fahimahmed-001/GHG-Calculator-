@@ -52,8 +52,8 @@ The full list, with plain-language meanings and a **verification note** for each
 You need Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/<your-username>/ghg-calculator.git
-cd ghg-calculator
+git clone https://github.com/fahimahmed-001/GHG-Calculator-.git
+cd GHG-Calculator-
 pip install -r requirements.txt
 streamlit run app.py
 ```
