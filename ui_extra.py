@@ -321,3 +321,11 @@ def tab_report(D, inputs, inv, gwp, meta, country, cname):
     d2.download_button("Download audit trail (JSON)", json.dumps(F.audit_log(inv, inputs, meta, st.session_state.get("s3_inv_result"), {k: st.session_state.get(k) for k in ("s3_physical", "s3_spend", "s3_user", "s3_tdloss", "s3_fw")}), indent=2, default=str),
                        "ghg_audit_trail.json", "application/json")
     st.caption("The audit trail lists every line, factor, source link and warning, the exact inputs, and a SHA-256 hash of every factor file.")
+    import assurance3
+    from ui_scope3 import screening_from_state as _scr2
+    _keys = {"physical": "s3_physical", "spend": "s3_spend", "user": "s3_user", "tdloss": "s3_tdloss"}
+    st.download_button("Download assurance pack (Excel)", assurance3.build(inv, inputs, meta, st.session_state.get("s3_inv_result"),
+                       {k: st.session_state.get(v, []) for k, v in _keys.items()}, _scr2(), st.session_state.get("s3_fw") or ["GHGP"],
+                       st.session_state.get("base_year_txt", ""), st.session_state.get("s3_years"), gwp),
+                       f"assurance_pack_{meta.get('year', '')}.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", icon=":material/verified:", key="assure_dl")
+    st.caption("The evidence file for an assurance provider: totals reconciled to the lines, every factor with its source link, screening, checks and the exact inputs. It is not assurance itself.")

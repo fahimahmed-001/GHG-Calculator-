@@ -4,23 +4,36 @@ from __future__ import annotations
 
 import streamlit as st
 
-STEPS = ["Start", "Add numbers", "See results", "Scope 3", "Do more"]
+STEPS = ["Start", "Scope 1", "Scope 2", "Scope 3", "Results", "Do more"]
 # step index -> list of (id, material icon, label)
 SUBS = {
-    1: [("quick", "bolt", "Quick try"), ("in1", "local_fire_department", "Fuel and leaks"), ("in2", "electric_bolt", "Electricity and heat")],
-    2: [("res", "bar_chart", "My results"), ("whatif", "tune", "What-if")],
+    1: [("in1", "local_fire_department", "Fuel and leaks"), ("quick", "bolt", "Quick try")],
+    2: [("in2", "electric_bolt", "Electricity and heat")],
     3: [("s3_scr", "fact_check", "1. Screen"), ("s3_trv", "flight", "Travel and commuting"), ("s3_frt", "local_shipping", "Freight"),
         ("s3_wst", "recycling", "Waste"), ("s3_eng", "bolt", "Fuel and energy"), ("s3_buy", "shopping_cart", "Purchases"),
-        ("s3_oth", "account_tree", "Other categories"), ("s3_res", "insights", "Scope 3 results")],
-    4: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
+        ("s3_oth", "account_tree", "Other categories"), ("s3_imp", "upload_file", "Bulk upload"), ("s3_sup", "mail", "Supplier requests"),
+        ("s3_tgt", "flag", "Target tracker"), ("s3_cf", "public", "Country factors"), ("s3_pcf", "inventory_2", "Product footprint"),
+        ("s3_act", "trending_down", "Improve and act")],
+    4: [("res", "bar_chart", "All scopes"), ("res_s1", "local_fire_department", "Scope 1"), ("res_s2", "electric_bolt", "Scope 2"),
+        ("s3_res", "insights", "Scope 3"), ("whatif", "tune", "What-if")],
+    5: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
         ("cmp", "public", "Compare countries"), ("rep", "description", "Report"), ("std", "verified", "Standards"),
         ("data", "database", "Data and sources"), ("learn", "school", "Learn"), ("about", "info", "About")],
 }
-HINTS = {1: "Add what you used. Start with Quick try if you just want to see how it works.",
-         2: "Your totals, and sliders to test ideas.",
+HINTS = {1: "Fuel burnt on site, company vehicles and leaks. Start with Quick try if you just want to see how it works.",
+         2: "Electricity, steam, heat or cooling you buy.",
          3: "Everything outside your own sites: travel, freight, waste, purchases and more. Start with Screen.",
-         4: "Extra tools. You do not need these to get your answer."}
+         4: "Your totals, one scope at a time. Scopes are shown side by side and never added together.",
+         5: "Extra tools. You do not need these to get your answer."}
+SCOPE_COL = {1: "#166534", 2: "#0f766e", 3: "#65a30d"}
 ALL_PANELS = ["start"] + [i for lst in SUBS.values() for i, _, _ in lst]
+
+
+def step_of(sub_id: str) -> int:
+    for st_i, lst in SUBS.items():
+        if any(i == sub_id for i, _, _ in lst):
+            return st_i
+    return 0
 
 
 def _go_step(i: int) -> None:
@@ -46,7 +59,7 @@ def active_panel() -> str:
 
 def css(active: str, step: int) -> str:
     out = [f".st-key-p_{p} {{display:none;}}" for p in ALL_PANELS if p != active]
-    out.append(f".st-key-nav_s{step} .stButton > button {{background:#1f9d55 !important; color:#fff !important; font-weight:600;}}")
+    out.append(f".st-key-nav_s{step} .stButton > button {{background:{SCOPE_COL.get(step, '#1f9d55')} !important; color:#fff !important; font-weight:600;}}")
     for i in range(step):
         out.append(f".st-key-nav_s{i} .stButton > button {{background:#e6f6ec !important; color:#0b4a2d !important;}}")
     if step in SUBS:
@@ -69,12 +82,15 @@ def render() -> dict:
     if step in SUBS:
         st.caption(HINTS[step])
         items = SUBS[step]
+        items = items if len(items) > 1 else []
         with st.container(key="subtiles"):
             for row in range(0, len(items), 5):
                 chunk = items[row:row + 5]
                 cs = st.columns(5)
                 for c, (sid, icon, label) in zip(cs, chunk):
                     c.button(label, icon=f":material/{icon}:", key=f"sub_{sid}", on_click=_go_sub, args=(step, sid), use_container_width=True)
+    head = st.container(key="scope_head")
     panels = {p: st.container(key=f"p_{p}") for p in ALL_PANELS}
+    panels["_head"] = head
     st.markdown(css(active_panel(), step), unsafe_allow_html=True)
     return panels

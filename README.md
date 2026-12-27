@@ -109,6 +109,7 @@ Data files:
 | `scope3_factors.csv` | Scope 3 average-data factors (EPA Hub, UK DESNZ) |
 | `scope3_spend_factors.csv` | USEEIO v1.4 spend-based factors per 2024 US dollar |
 | `scope3_categories.csv` | The 15 Scope 3 categories in plain words |
+| `scope3_sector_relevance.csv` | Which Scope 3 categories CDP lists as relevant per sector (starter packs on the Screen page; a starting point only) |
 | `scope3_frameworks.csv` | What each reporting framework (GHG Protocol, IFRS S2, ESRS, GRI, CDP, SBTi, California SB 253) expects for Scope 3, with source and how far it was verified |
 | `price_index.csv` | US CPI-U annual averages (BLS) to move spend to 2024 dollars |
 | `grid_loss_rates.csv` | Electricity transmission and distribution losses by country (World Bank) |
@@ -127,7 +128,7 @@ Data files:
 
 ## Roadmap
 
-1. Scope 3 later steps: supplier data requests, product carbon footprints, more country-specific freight and waste factors
+1. More country-specific Scope 3 factors (add them with the Country factors loader once you have the official table)
 2. Vehicle CH4 and N2O by distance
 3. Consumption-based Canadian grid factors
 4. UK and EU factors
@@ -150,3 +151,11 @@ This tool is a calculation aid. It has not been assured, verified or reviewed by
 ## Licence
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Scope 3 tools (added)
+
+Layout: Start, Scope 1, Scope 2, Scope 3, Results, Do more. Each scope has its own colour, a live total, a framework badge and chips that jump to the fix.
+Scope 3 pages: Screen (with industry starter packs), Bulk upload (Excel/CSV with row-by-row checks), Supplier requests (export a questionnaire, import replies as supplier-specific lines),
+Target tracker (SBTi 40% and 67% self-checks, base-year like-for-like and recalculation flag), Country factors (checks an official factor table), Product footprint (bill of materials, making, freight, packaging, use, end of life, per unit; adds Categories 11 and 12),
+Improve and act (hotspots and what-if). Biogenic CO2 is reported separately. Report tab: Word report, audit trail (JSON) and an Excel assurance pack (evidence file, not assurance).

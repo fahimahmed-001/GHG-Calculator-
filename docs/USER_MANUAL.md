@@ -204,3 +204,13 @@ The **Start here** tab has the full searchable glossary and a four-question quiz
 On the **Screen** page, pick the framework(s) you report under (GHG Protocol, IFRS S2, ESRS, GRI, CDP, SBTi, California SB 253, or other). The app shows what each expects and, on **Scope 3 results**, a checklist of what is done and what is still to do. The checklist is not a legal opinion.
 
 Factor lists start with factors for the country in the sidebar. If none are loaded for that category, you see international norm factors (UK or US) and each such line is labelled "stand-in". Categories 8 and 10 to 15 stay optional: add your own factor and its source only if you have data.
+
+
+## Scope 3 tools in plain words
+
+- **Bulk upload**: fill the template (Excel), upload it, and see which rows were accepted. Rejected rows say why.
+- **Supplier requests**: download a sheet to send to suppliers, then upload their answers. A reply needs a number and a source.
+- **Target tracker**: shows the two SBTi self-checks (40% and 67%) and compares this year with your base year. It does not set a target for you.
+- **Country factors**: bring an official factor table. The app checks it. Nothing is guessed.
+- **Product footprint**: kg CO2e for one unit of a product. Default numbers are labelled "average, not product-specific".
+- **Assurance pack** (Do more, Report): an Excel evidence file that lets a reviewer follow each total back to its source. It is not assurance.

@@ -18,6 +18,7 @@ import nav
 import polish
 import scope3 as S3mod
 import ui_scope3
+import scopeui
 import features
 import theme
 import ui_extra
@@ -244,6 +245,7 @@ CREATOR_NAME = "Fahim Ahmed"
 CREATOR_BIO = "EHS and sustainability professional with about 9 years in ESG work; MSc Sustainability Studies student at Texas State University."
 LINKEDIN_URL = "https://www.linkedin.com/in/fahimahmed01/"
 st.markdown(theme.CSS, unsafe_allow_html=True)
+st.markdown(scopeui.CSS, unsafe_allow_html=True)
 st.markdown(polish.hero_variant(theme.HERO, bool(st.session_state.get("night_banner", False))), unsafe_allow_html=True)
 
 _P = nav.render()
@@ -287,6 +289,18 @@ with _P["s3_buy"]:
     ui_scope3.panel_purchases(_S3D, S3INV, gwp_version)
 with _P["s3_oth"]:
     ui_scope3.panel_other(_S3D, D, S3INV, gwp_version)
+with _P["s3_imp"]:
+    ui_scope3.panel_import(_S3D, gwp_version)
+with _P["s3_sup"]:
+    ui_scope3.panel_suppliers(_S3D, S3INV, gwp_version, org, str(year))
+with _P["s3_tgt"]:
+    _tgt_slot = st.container()
+with _P["s3_cf"]:
+    ui_scope3.panel_countries(_S3D)
+with _P["s3_pcf"]:
+    ui_scope3.panel_product(_S3D, gwp_version)
+with _P["s3_act"]:
+    ui_scope3.panel_improve(_S3D, S3INV)
 
 k = f"{int(examples)}"
 
@@ -473,13 +487,22 @@ inputs = {
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
 with _P["s3_res"]:
-    ui_scope3.panel_results(_S3D, D, S3INV, S, gwp_version, country, _load_s3_example)
-_tot = S["scope1_t"] + S["scope2_location_t"]
-_p1 = (S["scope1_t"] / _tot * 100) if _tot else 0
-total_slot.markdown(
-    f'<div class="live"><div class="lk">Your footprint right now</div><div class="lv">{fmt_t(_tot)} <span>t CO2e</span></div>'
-    f'<div class="lb"><div style="width:{_p1:.0f}%"></div></div>'
-    f'<div class="ls"><span>Scope 1: {fmt_t(S["scope1_t"])}</span><span>Scope 2: {fmt_t(S["scope2_location_t"])}</span></div></div>', unsafe_allow_html=True)
+    ui_scope3.panel_results(_S3D, D, S3INV, S, gwp_version, country, _load_s3_example, inv.lines)
+with _tgt_slot:
+    ui_scope3.panel_target(_S3D, S3INV, S, int(year), base_year)
+total_slot.markdown(scopeui.sidebar_html(S, S3INV.summary["total_t"]), unsafe_allow_html=True)
+_step = st.session_state.get("nav_step", 0)
+if _step in (1, 2, 3):
+    _fwn = [_S3D.frameworks[i]["name"] for i in ui_scope3.selected_frameworks() if i in _S3D.frameworks]
+    _rows = S3mod.framework_checklist(ui_scope3.selected_frameworks(), S3INV, ui_scope3.screening_from_state(), base_year, S["scope1_t"] + S["scope2_location_t"], _S3D)
+    _chk = [r for r in _rows if r["Status"] in ("Done", "To do")]
+    with _P["_head"]:
+        scopeui.header(_step, S, inv, S3INV, _S3D.categories, S3mod.check_screening(ui_scope3.screening_from_state()), gwp_version, _fwn,
+                       (sum(1 for r in _chk if r["Status"] == "Done"), len(_chk)))
+with _P["res_s1"]:
+    scopeui.results_scope(1, S, inv, S3INV)
+with _P["res_s2"]:
+    scopeui.results_scope(2, S, inv, S3INV)
 
 # ----------------------------------------------------------------- start here
 with tab_start:
@@ -580,6 +603,7 @@ with tab_learn:
 
 # ----------------------------------------------------------------- results
 with tab_res:
+    scopeui.all_scopes(S, inv, S3INV)
     c1, c2, c3 = st.columns(3)
     c1.metric("Scope 1 (t CO2e)", fmt_t(S["scope1_t"]), help="Fuel you burn and gases that leak.")
     c2.metric("Scope 2 location-based (t CO2e)", fmt_t(S["scope2_location_t"]), help="Electricity and heat bought, using the average grid.")

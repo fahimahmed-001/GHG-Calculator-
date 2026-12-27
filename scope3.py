@@ -90,6 +90,7 @@ class S3Line:
     other_co2e_kg: float = 0.0
     warnings: list = field(default_factory=list)
     region: str = ""
+    biogenic_co2_kg: float = 0.0  # reported separately, never in the totals
     factor_basis: str = ""   # 'country-specific', 'international norm (stand-in)' or ''
 
     @property
@@ -219,7 +220,7 @@ def calc_spend_line(s3: S3Data, category: int, naics: str, amount: float, year: 
 
 
 def calc_user_line(s3: S3Data, category: int, amount: float, unit: str, kg_co2e_per_unit: float, source_note: str,
-                   label: str = "", method: str = "user-data", dq=None, activity: str = "") -> S3Line:
+                   label: str = "", method: str = "user-data", dq=None, activity: str = "", biogenic_kg_per_unit=None) -> S3Line:
     """Your own factor. Used for supplier-specific data and for categories with no free default factors.
     A source note is required so the number can be traced."""
     calc._check_amount(amount)
@@ -230,7 +231,13 @@ def calc_user_line(s3: S3Data, category: int, amount: float, unit: str, kg_co2e_
     if method not in ("supplier-specific", "user-data"):
         raise InputError("Method must be supplier-specific or user-data.")
     co2e = amount * kg_co2e_per_unit
-    return S3Line(int(category), _cat_name(s3, int(category)), method, label, activity or "Your own factor", amount, unit or "unit", co2e,
+    bio = 0.0
+    if biogenic_kg_per_unit not in (None, ""):
+        bio = float(biogenic_kg_per_unit)
+        if bio != bio or bio < 0:
+            raise InputError("Biogenic CO2 per unit must be zero or more.")
+        bio *= amount
+    return S3Line(int(category), _cat_name(s3, int(category)), method, label, activity or "Your own factor", amount, unit or "unit", co2e, biogenic_co2_kg=bio,
                   factor_id="USER", factor_note=f"{kg_co2e_per_unit:g} kg CO2e per {unit or 'unit'} (entered by you)",
                   source=source_note.strip(), source_url="", dq=_check_dq(dq, DQ_DEFAULT[method]), other_co2e_kg=co2e,
                   warnings=["Factor entered by the user; not checked by the app."])
@@ -308,7 +315,7 @@ def calculate_scope3(inputs: dict, gwp_version: str = "AR6", data_dir=None, scre
         None if _blank(r.get("usd_per_unit")) else r.get("usd_per_unit"), True, r.get("dq")))
     run("user", inputs.get("user"), lambda r: calc_user_line(
         s3, int(r["category"]), r["amount"], r.get("unit") or "", r.get("kg_co2e_per_unit"), r.get("source_note") or "",
-        r.get("label", ""), r.get("method") or "user-data", r.get("dq"), r.get("activity") or ""))
+        r.get("label", ""), r.get("method") or "user-data", r.get("dq"), r.get("activity") or "", r.get("biogenic_kg_per_unit")))
     run("tdloss", inputs.get("tdloss"), lambda r: calc_tdloss_line(
         s3, d, r["country_code"], r["region_id"], r["kwh"], gwp_version, r.get("label", ""), r.get("dq")))
     return S3Inventory(lines, errors, summarize_s3(lines, s3, screening))
@@ -324,6 +331,7 @@ def summarize_s3(lines: list, s3: S3Data | None = None, screening: dict | None =
     total = sum(by_cat.values())
     dq_w = (sum(l.dq * l.co2e_kg for l in lines) / sum(l.co2e_kg for l in lines)) if total > 0 else None
     return {"total_t": total, "by_category_t": by_cat, "by_method_t": by_method,
+            "biogenic_co2_t": sum(l.biogenic_co2_kg for l in lines) / 1000.0,
             "dq_weighted": dq_w, "n_lines": len(lines), "coverage": coverage(by_cat, lines, screening, s3)}
 
 

@@ -5,10 +5,28 @@ import io
 from datetime import date
 
 from docx import Document
-from docx.shared import Pt
+from docx.shared import Pt, RGBColor
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
 
 import calc
 import features as F
+
+
+SCOPE_HEX = {1: "166534", 2: "0f766e", 3: "65a30d"}
+
+
+def _tint(cell, hex_fill):
+    """Fill a table cell with the scope colour and make its text white."""
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), hex_fill)
+    tcPr.append(shd)
+    for p in cell.paragraphs:
+        for r in p.runs:
+            r.font.color.rgb = RGBColor(255, 255, 255)
 
 
 def _table(doc, header, rows, widths=None):
@@ -46,13 +64,16 @@ def build_report(inv: calc.Inventory, inputs: dict, meta: dict, country_name: st
 
     s = inv.summary
     doc.add_heading("1. Results", 1)
-    _table(doc, ["Item", "tonnes CO2e", "Note"], [
+    _rt = _table(doc, ["Item", "tonnes CO2e", "Note"], [
         ["Gross Scope 1", f"{s['scope1_t']:,.2f}", "Excludes biogenic CO2 and ozone-depleting substances"],
         ["Scope 2, location-based", f"{s['scope2_location_t']:,.2f}", "Average grid factor"],
         ["Scope 2, market-based", f"{s['scope2_market_t']:,.2f}", "Contracts, certificates, residual mix"],
         ["Biogenic CO2 (separate)", f"{s['biogenic_co2_t']:,.2f}", "Not in any scope total"],
         ["Ozone-depleting substances (separate)", f"{s['ods_separate_t']:,.2f}", "Montreal Protocol gases"],
     ])
+    _tint(_rt.rows[1].cells[0], SCOPE_HEX[1])
+    _tint(_rt.rows[2].cells[0], SCOPE_HEX[2])
+    _tint(_rt.rows[3].cells[0], SCOPE_HEX[2])
     if extras.get("offsets_t") or extras.get("recs_mwh"):
         doc.add_paragraph(f"Reported separately and not netted off: carbon credits retired {extras.get('offsets_t', 0):,.2f} tCO2e; "
                           f"energy attribute certificates {extras.get('recs_mwh', 0):,.2f} MWh.")
@@ -91,7 +112,9 @@ def build_report(inv: calc.Inventory, inputs: dict, meta: dict, country_name: st
     s3 = extras.get("scope3")
     if s3 is not None and s3.lines:
         sm = s3.summary
-        doc.add_heading("Scope 3: value chain emissions", 1)
+        _h3 = doc.add_heading("Scope 3: value chain emissions", 1)
+        for _r in _h3.runs:
+            _r.font.color.rgb = RGBColor.from_string(SCOPE_HEX[3])
         doc.add_paragraph(f"Scope 3 total: {sm['total_t']:,.2f} tonnes CO2e across {sm['coverage'] and sum(1 for v in sm['coverage'].values() if v['status'] == 'calculated')} of 15 categories. "
                           "Scope 3 is reported separately from Scope 1 and Scope 2 and is not added to them here. "
                           + (f"Emission-weighted data quality: {sm['dq_weighted']:.1f} (1 best, 5 weakest). " if sm["dq_weighted"] else ""))

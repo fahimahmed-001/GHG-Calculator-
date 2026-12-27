@@ -158,10 +158,10 @@ def test_new_tabs_render_without_errors():
         assert not at.exception, code
     at = AppTest.from_file(APP, default_timeout=90).run()
     assert not at.exception
-    for i in (1, 2, 3, 0):
+    for i in (1, 2, 3, 4, 5, 0):
         [b for b in at.button if b.key == f"nav_s{i}"][0].click().run()
         assert not at.exception, i
         import nav
-        for sid, _, _ in nav.SUBS.get(i, []):
+        for sid, _, _ in (nav.SUBS.get(i, []) if len(nav.SUBS.get(i, [])) > 1 else []):
             [b for b in at.button if b.key == f"sub_{sid}"][0].click().run()
             assert not at.exception, sid

@@ -47,7 +47,7 @@ def test_mobile_menu_and_night_toggle_run():
     at = AppTest.from_file("../app.py", default_timeout=60).run()
     assert not at.exception
     sel = [s for s in at.selectbox if s.label == "Go to step"][0]
-    sel.select("3. See results").run()
-    assert not at.exception and at.session_state["nav_step"] == 2
+    sel.select("5. Results").run()
+    assert not at.exception and at.session_state["nav_step"] == 4
     [t for t in at.toggle if t.label == "Night banner"][0].set_value(True).run()
     assert not at.exception
