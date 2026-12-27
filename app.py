@@ -158,22 +158,54 @@ QUIZ = [
 ]
 
 # ----------------------------------------------------------------- sidebar
+QUICK_COUNTRIES = ["US", "CA", "IN", "GB"]
+
+
+def _pill_to_country():
+    v = st.session_state.get("country_pill")
+    if v:
+        st.session_state["country_sel"] = v
+
+
+def _country_to_pill():
+    c = st.session_state.get("country_sel")
+    st.session_state["country_pill"] = c if c in QUICK_COUNTRIES else None
+
+
 with st.sidebar:
     st.header("Report settings")
-    tips_on = st.checkbox("Show beginner tips", value=True, help="Blue help boxes that explain each step in plain words.")
-    org = st.text_input("Organisation")
-    year = st.number_input("Reporting year", 2000, 2100, date.today().year - 1)
+    total_slot = st.empty()
+    org = st.text_input("Organisation", placeholder="Type your name")
+    _y = date.today().year - 1
+    _ypick = st.pills("Reporting year", [str(_y - 2), str(_y - 1), str(_y), "Other"],
+                      default=str(_y), key="year_pill")
+    if _ypick == "Other":
+        year = st.number_input("Year", 2000, 2100, _y, key="year_other")
+    else:
+        year = int(_ypick or _y)
     base_year = st.text_input("Base year (optional)", help="The year you compare future years against.")
-    boundary = st.selectbox("Consolidation approach", ["Operational control", "Financial control", "Equity share"],
-                            help="Sets which operations you count. Pick one and use it every year (GHG Protocol Corporate Standard, Ch. 3). If unsure, 'Operational control' is the most common.")
-    country = st.selectbox("Country", AVAILABLE, index=AVAILABLE.index("US"),
+    boundary = st.pills("Consolidation approach", ["Operational control", "Financial control", "Equity share"], default="Operational control",
+                        key="boundary_pill",
+                        help="Sets which operations you count. Pick one and use it every year (GHG Protocol Corporate Standard, Ch. 3). If unsure, 'Operational control' is the most common.") or "Operational control"
+    st.pills("Quick country", QUICK_COUNTRIES, default="US", key="country_pill", on_change=_pill_to_country,
+             format_func=lambda c: D.countries[c]["country_name"].replace("United States of America", "United States").replace("United Kingdom of Great Britain and Northern Ireland", "UK"))
+    country = st.selectbox("Country", AVAILABLE, index=AVAILABLE.index("US"), key="country_sel", on_change=_country_to_pill,
                            format_func=lambda c: D.countries[c]["country_name"],
-                           help="Sets which fuel, grid and vehicle factors you can pick. More countries are being added.")
-    gwp_version = st.radio("GWP values (100-year)", ["AR6", "AR5"], horizontal=True,
-                           help="GWP = how much warming a gas causes compared with CO2. GHG Protocol recommends the latest values (AR6). Some US programs still use AR5.")
-    examples = st.checkbox("Start with example data", value=True,
-                           help="Untick to clear the example rows. The example numbers are made up.")
-    st.caption("Factors: EPA GHG Emission Factors Hub 2025, EPA eGRID2023, Environment and Climate Change Canada NIR 2025, GHG Protocol GWP table (Aug 2024).")
+                           help="Sets which fuel, grid and vehicle factors you can pick. All countries are listed; some use generic IPCC defaults.")
+    gwp_version = st.segmented_control("GWP values (100-year)", ["AR6", "AR5"], default="AR6", key="gwp_seg",
+                                       help="GWP = how much warming a gas causes compared with CO2. GHG Protocol recommends the latest values (AR6). Some US programs still use AR5.") or "AR6"
+    examples = st.toggle("Start with example data", value=True, help="Switch off to clear the example rows. The example numbers are made up.")
+    tips_on = st.toggle("Show beginner tips", value=True, help="Blue help boxes that explain each step in plain words.")
+
+
+def factors_note(*kinds: str, extra: str = "") -> None:
+    """Show, next to where data is entered, which published sources supply the factors for the chosen country."""
+    rows = [r for r in calc.country_sources(D, country) if r["kind"].startswith(kinds)]
+    parts = [f"[{r['source']}]({r['url']})" if r["url"] else r["source"] for r in rows]
+    if extra:
+        parts.append(extra)
+    if parts:
+        st.caption(f"Factors for {D.countries[country]['country_name']}: " + "; ".join(parts))
 
 
 def _opts(m: dict) -> dict:
@@ -227,6 +259,7 @@ k = f"{int(examples)}"
 # ----------------------------------------------------------------- Quick calc
 with tab_quick:
     st.caption("One number, instant answer.")
+    factors_note("Scope 1", "Scope 2", extra="GWPs: GHG Protocol GWP table (Aug 2024)")
     st.subheader("Quick calc: try one number")
     tip("Pick what you used, type the amount, and the answer updates straight away. Nothing here is saved to your report.")
     kind = st.radio("What did you use?", ["Fuel in equipment", "Vehicle fuel", "Vehicle miles (CH4 and N2O)", "Refrigerant leak", "Electricity"], horizontal=True)
@@ -286,6 +319,7 @@ with tab_quick:
 # ----------------------------------------------------------------- Scope 1 inputs
 with tab_in1:
     st.caption("Boilers, vehicles and refrigerants.")
+    factors_note("Scope 1", extra="refrigerant and gas GWPs: GHG Protocol GWP table (Aug 2024), IPCC AR5/AR6")
     st.subheader("Fuel burned in equipment (boilers, generators, furnaces)")
     tip("Find the amount on your fuel or gas bill. Use the unit written on the bill. Add a row with the + at the bottom of the table. "
         "Click a cell to change it. Select a row and press Delete to remove it.")
@@ -345,6 +379,7 @@ with tab_in1:
 # ----------------------------------------------------------------- Scope 2 inputs
 with tab_in2:
     st.caption("Power, steam and heat you buy.")
+    factors_note("Scope 2")
     st.subheader("Purchased electricity")
     tip("Use the kWh on your electricity bill and pick the grid region where the building is. The first three columns are enough. "
         "The last four columns are optional and only change the market-based number.")
@@ -403,6 +438,12 @@ inputs = {
 }
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
+_tot = S["scope1_t"] + S["scope2_location_t"]
+_p1 = (S["scope1_t"] / _tot * 100) if _tot else 0
+total_slot.markdown(
+    f'<div class="live"><div class="lk">Your footprint right now</div><div class="lv">{fmt_t(_tot)} <span>t CO2e</span></div>'
+    f'<div class="lb"><div style="width:{_p1:.0f}%"></div></div>'
+    f'<div class="ls"><span>Scope 1: {fmt_t(S["scope1_t"])}</span><span>Scope 2: {fmt_t(S["scope2_location_t"])}</span></div></div>', unsafe_allow_html=True)
 
 # ----------------------------------------------------------------- start here
 with tab_start:

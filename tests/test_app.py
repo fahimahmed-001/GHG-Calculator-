@@ -38,8 +38,8 @@ def test_whatif_full_certificates_zero_market_based():
 
 def test_no_example_data_shows_warning_not_error():
     at = _app()
-    box = [c for c in at.checkbox if c.label == "Start with example data"][0]
-    box.uncheck().run()
+    box = [c for c in at.toggle if c.label == "Start with example data"][0]
+    box.set_value(False).run()
     assert not at.exception
     assert any(("Nothing entered yet" in w.value or "Nothing yet" in w.value) for w in at.warning)
 
