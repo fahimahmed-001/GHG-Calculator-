@@ -1,4 +1,4 @@
-# GHG Calculator: User Manual
+# TraceCO2e: User Manual
 
 **For anyone starting from zero. No science or maths background needed.**
 

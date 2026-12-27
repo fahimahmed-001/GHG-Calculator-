@@ -142,9 +142,9 @@ HERO = """
   <text x="780" y="254" fill="#c9f2d6" font-size="14" font-family="sans-serif" opacity=".9">CO2 + CH4 + N2O → CO2e</text>
 </svg>
 <div class="txt">
-  <h1>GHG Calculator<br>Scope 1 and Scope 2</h1>
-  <p>Measure your carbon footprint. See the factor, the source and the standard behind every number.</p>
-  <div class="chips"><span>EPA factors</span><span>GHG Protocol</span><span>GRI · IFRS S2 · ESRS</span></div>
+  <h1>TraceCO2e</h1>
+  <p>Free carbon accounting, measuring, tracing and reporting tool for Scope 1, 2 and 3</p>
+  <div class="chips"><span>250+ countries</span><span>1,800+ emission factors (Scope 1, 2 and 3)</span><span>40+ standards mapped</span></div>
 </div>
 </div>
 """

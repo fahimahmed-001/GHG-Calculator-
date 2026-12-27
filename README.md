@@ -1,4 +1,6 @@
-# GHG Calculator: Scope 1 and Scope 2
+# TraceCO2e
+
+**Free carbon accounting, measuring, tracing and reporting tool for Scope 1, 2 and 3.** 250+ countries · 1,800+ emission factors (Scope 1, 2 and 3) · 40+ standards mapped
 
 **[Open the live calculator](https://calculate-ghg.streamlit.app/)** · [User manual](docs/USER_MANUAL.md)
 

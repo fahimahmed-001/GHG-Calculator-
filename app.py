@@ -23,7 +23,7 @@ import features
 import theme
 import ui_extra
 
-st.set_page_config(page_title="GHG Calculator: Scope 1 and 2", page_icon="🌍", layout="wide")
+st.set_page_config(page_title="TraceCO2e: Scope 1, 2 and 3 carbon accounting", page_icon="🌍", layout="wide")
 D = calc.load_data()
 
 # ----------------------------------------------------------------- helpers
