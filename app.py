@@ -24,7 +24,7 @@ COVERAGE = calc.countries_with_data(D)
 # Countries that can be picked: those with at least a grid factor or a fuel factor loaded.
 AVAILABLE = [c for c in D.countries if c in COVERAGE and (COVERAGE[c]["grid"] or COVERAGE[c]["fuels"])]
 NONE_LOADED = "(none loaded for this country yet)"
-FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ"]
+FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ", "kWh"]
 STEAM_UNITS = ["mmBtu", "therm", "GJ", "kWh"]
 MASS_UNITS = ["kg", "lb", "tonne"]
 
@@ -178,8 +178,10 @@ def _opts(m: dict) -> dict:
 
 
 # Country-filtered lookups (rebuilt on every run, after the country is chosen above)
-STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary" and f["country"] == country}
-MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile" and f["country"] == country}
+# EU member states share one EU fuel table (EU ETS Regulation 2018/2066, Annex VI)
+FUEL_COUNTRY = "EU" if D.countries[country]["region_group"] == "EU" else country
+STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary" and f["country"] == FUEL_COUNTRY}
+MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile" and f["country"] == FUEL_COUNTRY}
 REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant", "blend", "ods")}
 VEH = {name: vid for vid, name in D.vehicle_types.items() if D.vehicle_country.get(vid) == country}
 VEH_LATEST = max((y for (v, y) in D.vehicles if D.vehicle_country.get(v) == country), default=None)

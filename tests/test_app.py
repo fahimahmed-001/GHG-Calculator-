@@ -63,3 +63,16 @@ def test_country_switch_to_canada_has_no_errors():
     assert [m.value for m in at.metric if m.label == "Result (kg CO2e)"]  # natural gas 1000 m3 default gives a result
     [r for r in at.radio if r.label == "What did you use?"][0].set_value("Vehicle miles (CH4 and N2O)").run()
     assert not at.exception  # no Canadian vehicle table: shows a note instead of failing
+
+
+def test_country_switch_to_germany_uses_eu_fuels_and_grid():
+    at = _app()
+    [s for s in at.sidebar.selectbox if s.label == "Country"][0].select("DE").run()
+    assert not at.exception
+    radio = lambda: [r for r in at.radio if r.label == "What did you use?"][0]
+    radio().set_value("Fuel in equipment").run()
+    assert not at.exception and not at.error
+    radio().set_value("Electricity").run()
+    assert not at.exception and not at.error
+    res = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
+    assert res == ["3,290.0"]  # default 10,000 kWh x 329 g/kWh

@@ -162,7 +162,8 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
     warnings: list[str] = []
     u = U.norm(unit)
 
-    if u in ENERGY_UNITS:
+    native_energy = U.norm(f["unit"]) in (ENERGY_UNITS | {"kwh", "mwh"})
+    if u in ENERGY_UNITS and not native_energy:
         need = [f["co2_kg_per_mmbtu"], f["ch4_g_per_mmbtu"], f["n2o_g_per_mmbtu"]]
         if any(x is None for x in need):
             raise MissingFactorError(f"{f['fuel_name']} has no per-mmBtu factors: enter it in {f['unit']}.")

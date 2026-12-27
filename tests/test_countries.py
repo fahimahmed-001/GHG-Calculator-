@@ -91,3 +91,35 @@ def test_france_vs_poland_ordering():
     fr = calc.calc_electricity_location(D, "EU-FR", 1000, "AR6").co2e_kg
     pl = calc.calc_electricity_location(D, "EU-PL", 1000, "AR6").co2e_kg
     assert fr == pytest.approx(50.0) and pl == pytest.approx(614.0)
+
+
+def test_eu_natural_gas_1000_gj():
+    # 56.1 t CO2/TJ = 56.1 kg CO2/GJ, so 1,000 GJ = 56,100 kg
+    line = calc.calc_fuel(D, "EU_NG", 1000, "GJ", "AR6")
+    assert line.co2e_kg == pytest.approx(56100.0)
+    assert line.warnings  # CO2 only: no CH4 or N2O factor in the source
+
+
+def test_eu_natural_gas_in_kwh():
+    # 10,000 kWh = 36 GJ; 36 x 56.1 = 2,019.6 kg
+    assert calc.calc_fuel(D, "EU_NG", 10000, "kWh", "AR6").co2e_kg == pytest.approx(2019.6, rel=1e-4)
+
+
+def test_eu_anthracite_10_tonnes():
+    # 98.3 t CO2/TJ x 26.7 TJ/Gg = 2,624.61 kg CO2 per tonne; 10 t = 26,246.1 kg
+    assert calc.calc_fuel(D, "EU_COAL_ANTH", 10, "tonne", "AR6").co2e_kg == pytest.approx(26246.1)
+
+
+def test_eu_diesel_100_gj():
+    assert calc.calc_fuel(D, "EU_DIESEL", 100, "GJ", "AR6").co2e_kg == pytest.approx(7410.0)
+
+
+def test_us_fuel_in_energy_units_still_works():
+    # US natural gas: 53.06 kg CO2/mmBtu; 10 mmBtu (CH4 1.0 g, N2O 0.10 g per mmBtu) -> CO2 dominates
+    line = calc.calc_fuel(D, "NG", 10, "mmBtu", "AR6")
+    assert line.co2_kg == pytest.approx(530.6)
+
+
+def test_eu_fuel_rows_have_sources():
+    eu = [f for f in D.fuels.values() if f["country"] == "EU"]
+    assert len(eu) == 13 and all(f["source_url"] and f["source_table"] for f in eu)
