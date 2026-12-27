@@ -214,7 +214,6 @@ CREATOR_BIO = "EHS and sustainability professional with about 9 years in ESG wor
 LINKEDIN_URL = "https://www.linkedin.com/in/fahimahmed01/"
 st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
-st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
 
 stepper_slot = st.empty()
 PROGRESS_STEPS = ["1. Start", "2. Add your numbers", "3. See results", "4. Do more"]
@@ -711,6 +710,7 @@ with tab_data:
 # ----------------------------------------------------------------- about
 with tab_about:
     st.subheader("What this tool does not do")
+    st.info("Every result shows the factor, its source and the standards it supports. Results are not assured or verified.")
     st.markdown("""
 - **No Scope 3.** Scope 1 and Scope 2 only.
 - **Vehicle CH4 and N2O** need the miles driven. Table factors cover gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (EPA Hub Table 4).
