@@ -49,6 +49,8 @@ class Data:
     purchased: dict
     standards: list
     data_dir: str
+    vehicles: dict = field(default_factory=dict)        # (vehicle_id, model_year) -> row
+    vehicle_types: dict = field(default_factory=dict)   # vehicle_id -> vehicle_type name
 
 
 @lru_cache(maxsize=4)
@@ -75,7 +77,16 @@ def _load(data_dir: str) -> Data:
             r[k] = _num(r[k])
         purchased[r["factor_id"]] = r
     standards = _read(p / "standards_map.csv")
-    return Data(gwp, fuels, grid, purchased, standards, str(p))
+    vehicles, vehicle_types = {}, {}
+    veh_file = p / "vehicle_ch4_n2o_factors.csv"
+    if veh_file.exists():
+        for r in _read(veh_file):
+            r["model_year"] = int(r["model_year"])
+            r["ch4_g_per_mile"] = _num(r["ch4_g_per_mile"])
+            r["n2o_g_per_mile"] = _num(r["n2o_g_per_mile"])
+            vehicles[(r["vehicle_id"], r["model_year"])] = r
+            vehicle_types[r["vehicle_id"]] = r["vehicle_type"]
+    return Data(gwp, fuels, grid, purchased, standards, str(p), vehicles, vehicle_types)
 
 
 def load_data(data_dir=None) -> Data:
@@ -166,7 +177,7 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
         if n2o_pu is None and heat is not None and f["n2o_g_per_mmbtu"] is not None:
             n2o_pu = heat * f["n2o_g_per_mmbtu"]
         if ch4_pu is None or n2o_pu is None:
-            warnings.append("CH4 and N2O are not included for this fuel (factors are published per mile, not per gallon).")
+            warnings.append("CO2 only here. For CH4 and N2O, add the miles driven in the vehicle miles table.")
             ch4_pu = ch4_pu or 0.0
             n2o_pu = n2o_pu or 0.0
         ch4_g, n2o_g = qty * ch4_pu, qty * n2o_pu
@@ -193,7 +204,7 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
 def calc_refrigerant(d: Data, gas_id: str, amount: float, unit: str, gwp_version: str, label: str = "") -> Line:
     """Scope 1 fugitive emissions: refrigerant (or SF6/NF3) leaked to the air."""
     _check_amount(amount)
-    if gas_id not in d.gwp or d.gwp[gas_id]["kind"] not in ("refrigerant", "blend"):
+    if gas_id not in d.gwp or d.gwp[gas_id]["kind"] not in ("refrigerant", "blend", "ods"):
         raise MissingFactorError(f"'{gas_id}' is not a refrigerant in gwp_values.csv.")
     g = d.gwp[gas_id]
     kg = U.convert(amount, unit, "kg")
@@ -201,12 +212,79 @@ def calc_refrigerant(d: Data, gas_id: str, amount: float, unit: str, gwp_version
     warnings = []
     if g["status"] == "MIXED" and gwp_version.upper() == "AR6":
         warnings.append("AR6 value for this blend is calculated by this project from the standard blend mix. Check your supplier's data sheet.")
+    if g["kind"] == "ods":
+        warnings.append("Ozone-depleting substance (Montreal Protocol): reported separately and not added to the Scope 1 total.")
+        return Line(
+            basis="ods_separate", line_type="scope1_fugitive", category="Ozone-depleting substances (reported separately)",
+            activity=g["gas_name"], label=label, amount=amount, unit=unit,
+            fgas_co2e_kg=kg * gwp, co2e_kg=kg * gwp,
+            factor_note=f"GWP {gwp:g} ({gwp_version.upper()}, 100-year) x kg leaked",
+            source=g["source"], source_url=g["source_url"], warnings=warnings,
+        )
     return Line(
         basis="scope1", line_type="scope1_fugitive", category="Fugitive emissions (refrigerants)",
         activity=g["gas_name"], label=label, amount=amount, unit=unit,
         fgas_co2e_kg=kg * gwp, co2e_kg=kg * gwp,
         factor_note=f"GWP {gwp:g} ({gwp_version.upper()}, 100-year) x kg leaked",
         source=g["source"], source_url=g["source_url"], warnings=warnings,
+    )
+
+
+def vehicle_years(d: Data, vehicle_id: str) -> list[int]:
+    return sorted(y for (vid, y) in d.vehicles if vid == vehicle_id)
+
+
+def calc_vehicle_miles(d: Data, vehicle_id, model_year, miles, gwp_version: str, label: str = "",
+                       use_latest: bool = False, ch4_g_per_mile=None, n2o_g_per_mile=None) -> Line:
+    """Scope 1 CH4 and N2O from road vehicles, from miles driven.
+
+    CO2 is NOT calculated here: it comes from the fuel burned (see calc_fuel), so
+    enter the fuel in the vehicle fuel table as well. Factors are g per vehicle-mile.
+    You can type your own factors instead of using the table.
+    """
+    _check_amount(miles, "Miles")
+    custom = [ch4_g_per_mile, n2o_g_per_mile]
+    if any(x is not None for x in custom):
+        if any(x is None for x in custom):
+            raise InputError("Enter both CH4 and N2O factors (g per mile), or leave both blank.")
+        if min(custom) < 0:
+            raise InputError("Factors cannot be negative.")
+        ch4_pm, n2o_pm = float(ch4_g_per_mile), float(n2o_g_per_mile)
+        name = d.vehicle_types.get(vehicle_id, "Vehicle")
+        source, url, warnings = "Factors entered by the user", "", ["Factors entered by the user: check the source."]
+        tag = "your factors"
+    else:
+        if vehicle_id not in d.vehicle_types:
+            raise MissingFactorError(f"Unknown vehicle type '{vehicle_id}'.")
+        if model_year is None or model_year != model_year:
+            raise InputError("Enter the model year, or enter your own factors.")
+        year = int(model_year)
+        years = vehicle_years(d, vehicle_id)
+        warnings = []
+        used_year = year
+        if (vehicle_id, year) not in d.vehicles:
+            if use_latest and year > years[-1]:
+                used_year = years[-1]
+                warnings.append(f"Model year {year} is newer than the table. The {used_year} factors were used.")
+            else:
+                raise MissingFactorError(
+                    f"No CH4 and N2O factor for {d.vehicle_types[vehicle_id]}, model year {year}. "
+                    f"The table covers {years[0]} to {years[-1]}. Tick 'use the latest table year for newer vehicles', "
+                    f"add the row to data/vehicle_ch4_n2o_factors.csv, or enter your own factors.")
+        row = d.vehicles[(vehicle_id, used_year)]
+        if row["ch4_g_per_mile"] is None or row["n2o_g_per_mile"] is None:
+            raise MissingFactorError(f"Factor is blank for {row['vehicle_type']} {used_year}.")
+        ch4_pm, n2o_pm = row["ch4_g_per_mile"], row["n2o_g_per_mile"]
+        name = row["vehicle_type"]
+        source, url = f"{row['source']}, {row['source_table']}", row["source_url"]
+        tag = f"model year {used_year}"
+    ch4_kg, n2o_kg = miles * ch4_pm / 1000.0, miles * n2o_pm / 1000.0
+    return Line(
+        basis="scope1", line_type="scope1_mobile", category="Mobile combustion",
+        activity=f"{name}: CH4 and N2O ({tag})", label=label, amount=miles, unit="miles",
+        ch4_kg=ch4_kg, n2o_kg=n2o_kg, co2e_kg=_total(d, gwp_version, 0.0, ch4_kg, n2o_kg),
+        factor_note=f"{ch4_pm:g} g CH4/mile; {n2o_pm:g} g N2O/mile. CO2 comes from the fuel entered in the vehicle fuel table.",
+        source=source, source_url=url, warnings=warnings,
     )
 
 
@@ -336,6 +414,7 @@ def summarize(lines: list[Line]) -> dict:
     s1 = [l for l in lines if l.basis == "scope1"]
     s2l = [l for l in lines if l.basis == "scope2_location"]
     s2m = [l for l in lines if l.basis == "scope2_market"]
+    ods = [l for l in lines if l.basis == "ods_separate"]
     by_cat: dict[str, float] = {}
     for l in s1 + s2l:
         by_cat[l.category] = by_cat.get(l.category, 0.0) + t(l.co2e_kg)
@@ -345,6 +424,7 @@ def summarize(lines: list[Line]) -> dict:
         "scope2_location_t": t(sum(l.co2e_kg for l in s2l)),
         "scope2_market_t": t(sum(l.co2e_kg for l in s2m)),
         "biogenic_co2_t": t(sum(l.biogenic_co2_kg for l in lines if l.basis != "scope2_market")),
+        "ods_separate_t": t(sum(l.co2e_kg for l in ods)),
         "by_category_t": by_cat,
         "scope1_gases_kg": {
             "CO2": sum(l.co2_kg for l in s1), "CH4": sum(l.ch4_kg for l in s1),
@@ -368,6 +448,7 @@ def calculate_inventory(inputs: dict, gwp_version: str = "AR6", data_dir=None) -
       stationary:   label, fuel_id, amount, unit
       mobile:       label, fuel_id, amount, unit
       refrigerants: label, gas_id, amount, unit
+      vehicles:     label, vehicle_id, model_year, miles, ch4_g_per_mile, n2o_g_per_mile, use_latest
       electricity:  label, region_id, kwh, re_kwh, supplier_kwh, supplier_rate, residual_rate
       steam:        label, amount, unit
     """
@@ -378,7 +459,7 @@ def calculate_inventory(inputs: dict, gwp_version: str = "AR6", data_dir=None) -
     def run(section, rows, fn):
         for i, row in enumerate(rows or [], start=1):
             # A row with no amount at all is an empty spare row, not an error.
-            if _blank(row.get("amount")) and _blank(row.get("kwh")):
+            if _blank(row.get("amount")) and _blank(row.get("kwh")) and _blank(row.get("miles")):
                 continue
             try:
                 res = fn(row)
@@ -391,6 +472,12 @@ def calculate_inventory(inputs: dict, gwp_version: str = "AR6", data_dir=None) -
             d, r.get("fuel_id"), r.get("amount"), r.get("unit"), gwp_version, r.get("label") or ""))
     run("refrigerants", inputs.get("refrigerants"), lambda r: calc_refrigerant(
         d, r.get("gas_id"), r.get("amount"), r.get("unit") or "kg", gwp_version, r.get("label") or ""))
+
+    run("vehicles", inputs.get("vehicles"), lambda r: calc_vehicle_miles(
+        d, r.get("vehicle_id"), r.get("model_year"), r.get("miles"), gwp_version, r.get("label") or "",
+        use_latest=bool(r.get("use_latest")),
+        ch4_g_per_mile=None if _blank(r.get("ch4_g_per_mile")) else r.get("ch4_g_per_mile"),
+        n2o_g_per_mile=None if _blank(r.get("n2o_g_per_mile")) else r.get("n2o_g_per_mile")))
 
     def elec(r):
         kwh = r.get("kwh")

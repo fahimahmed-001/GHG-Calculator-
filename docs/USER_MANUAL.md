@@ -136,6 +136,10 @@ Use **Quick calc**. Keep AR6 selected.
    **Answer:** the answer is smaller (HFC-134a is 1,300 in AR5, so 2.6 tonnes). Newer science, different warming value.
 5. In **What-if**, what happens to *Scope 2 market-based* when you set certificates to 100%?
    **Answer:** it drops to zero, because certified renewable electricity counts as zero. The location-based number does not change.
+6. A passenger car (model year 2020) drove **10,000 miles**. How much CH4 and N2O does that add? *(Vehicle miles (CH4 and N2O), Gasoline passenger cars, 2020, 10,000 miles.)*
+   **Answer: about 5.2 kg CO2e.** (0.05 kg CH4 × 27.0 + 0.014 kg N2O × 273.) It is small, because the CO2 from the fuel is counted separately.
+7. A shop lost **1 kg of R-22** (an ozone-depleting gas). Does Scope 1 change?
+   **Answer:** no. It shows on its own line (1.96 tonnes CO2e with AR6) and stays out of the Scope 1 total.
 
 ## 9. If something goes wrong
 
@@ -153,7 +157,10 @@ Use **Quick calc**. Keep AR6 selected.
 - This tool is **not checked by an independent auditor**. Do not present the numbers as official without a proper review.
 - Results are only as good as the **bills and records** you type in.
 - It covers **Scope 1 and Scope 2 only**. No Scope 3.
-- Vehicle methane and nitrous oxide, process emissions and some refrigerants are not included.
+- Vehicle methane (CH4) and nitrous oxide (N2O) are worked out from **miles driven**, not gallons. Enter the fuel in the vehicle fuel table (for the CO2) and the miles in the **Vehicle miles** table (for CH4 and N2O). Table factors cover gasoline vehicles, model years 2015 to 2022. For diesel or other vehicles, type your own factors.
+- Old refrigerants that harm the ozone layer (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are **not** added to Scope 1.
+- Leaks of PFC gases count in Scope 1. PFCs made by industrial processes are not included.
+- Process emissions and other sources are not included.
 - Canada: electricity only. Canadian fuel factors are not included yet.
 - The **Standards** tab says what has been checked from the source and what you should check yourself.
 - When you practise, use the example data or your own school or home bills. Do not share other people's private records.

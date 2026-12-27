@@ -103,8 +103,8 @@ Data files:
 ## What it does not do
 
 - **No Scope 3.** This version is Scope 1 and Scope 2 only.
-- **Vehicle CH4 and N2O** are not included. EPA publishes them per mile, not per gallon, so only CO2 is calculated for vehicles.
-- **Ozone-depleting refrigerants** (CFCs and HCFCs such as R-22) and **PFCs** are not included.
+- **Vehicle CH4 and N2O** are calculated from miles driven (EPA Hub 2025, Table 3). The table covers gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (Hub Table 4 is not loaded). Check a few values against the EPA PDF before you rely on them.
+- **Ozone-depleting refrigerants** (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are not added to Scope 1. **PFC leaks** entered as a mass count in Scope 1. PFCs from industrial processes are not included.
 - **Process emissions** and waste-water emissions are not included.
 - **Canada:** grid electricity only. The Canadian values are generation intensity in CO2e, marked preliminary in the source, and are not recalculated when you change the GWP version. Canadian fuel factors are not included yet.
 - **R-410A, R-404A and R-407C under AR6** are calculated by this project from the standard blend mix because the GHG Protocol table does not list blends. AR5 blend values are EPA's own. Check your supplier's data sheet.

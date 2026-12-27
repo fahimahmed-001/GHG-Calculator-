@@ -48,7 +48,7 @@ def test_mobile_gasoline_co2_only_with_warning():
     line = calc.calc_fuel(D, "MOB_GAS", 100, "gallon", "AR5")
     assert line.co2e_kg == pytest.approx(878.0)
     assert line.line_type == "scope1_mobile"
-    assert any("not included" in w for w in line.warnings)
+    assert any("vehicle miles" in w for w in line.warnings)
 
 
 def test_coal_uses_published_per_ton_values():

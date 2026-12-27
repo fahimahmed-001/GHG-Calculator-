@@ -42,3 +42,11 @@ def test_no_example_data_shows_warning_not_error():
     box.uncheck().run()
     assert not at.exception
     assert any("Nothing entered yet" in w.value for w in at.warning)
+
+
+def test_quick_calc_vehicle_miles():
+    at = _app()
+    [r for r in at.radio if r.label == "What did you use?"][0].set_value("Vehicle miles (CH4 and N2O)").run()
+    assert not at.exception and not at.error
+    results = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
+    assert results == ["5.2"]  # 10,000 miles, passenger car 2020: 5.172 kg, shown to 1 decimal

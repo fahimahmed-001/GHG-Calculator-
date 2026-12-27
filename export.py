@@ -103,6 +103,7 @@ def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_di
         ("Scope 2 location-based", '=SUMIFS(Results!$O:$O,Results!$A:$A,"scope2_location")'),
         ("Scope 2 market-based", '=SUMIFS(Results!$O:$O,Results!$A:$A,"scope2_market")'),
         ("Biogenic CO2 (reported separately, not in totals)", '=SUMIFS(Results!$M:$M,Results!$A:$A,"<>scope2_market")/1000'),
+        ("Ozone-depleting substances (reported separately, not in totals)", '=SUMIFS(Results!$O:$O,Results!$A:$A,"ods_separate")'),
     ]
     for k, (a, f) in enumerate(totals, start=16):
         _put(ws, k, 1, a)

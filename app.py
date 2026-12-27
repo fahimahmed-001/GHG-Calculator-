@@ -22,7 +22,9 @@ D = calc.load_data()
 # ----------------------------------------------------------------- helpers
 STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary"}
 MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile"}
-REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant", "blend")}
+REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant", "blend", "ods")}
+VEH = {name: vid for vid, name in D.vehicle_types.items()}
+VEH_LATEST = max(y for (_, y) in D.vehicles)
 REGION = {r["region_name"]: k for k, r in D.grid.items()}
 FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ"]
 STEAM_UNITS = ["mmBtu", "therm", "GJ", "kWh"]
@@ -69,7 +71,8 @@ def plain_applies(text: str) -> str:
 
 def scope_label(basis: str) -> str:
     return {"scope1": "Scope 1", "scope2_location": "Scope 2 location-based",
-            "scope2_market": "Scope 2 market-based"}.get(basis, basis)
+            "scope2_market": "Scope 2 market-based",
+            "ods_separate": "Reported separately (ozone-depleting)"}.get(basis, basis)
 
 
 def gasoline_gallons(co2e_kg: float) -> float:
@@ -124,6 +127,8 @@ GLOSSARY = {
     "Grid region (eGRID)": "A US area with its own mix of power plants. EPA publishes one emission rate for each region.",
     "Certificate (REC)": "A document proving that 1 MWh of renewable power was generated. If you own it, that electricity counts as zero in market-based Scope 2.",
     "Residual mix": "The grid mix left over after everyone's certificates are taken out. Used for electricity that has no certificate.",
+    "PFC (perfluorocarbon)": "A man-made gas with a very high warming value, used in some cooling and industrial processes. Counted in Scope 1 when it leaks.",
+    "Ozone-depleting substance (ODS)": "Older refrigerants such as CFCs and HCFCs (for example R-22) that harm the ozone layer. They are controlled by the Montreal Protocol, so this tool shows them on their own line and does not add them to Scope 1.",
     "Biogenic CO2": "CO2 from burning plant-based fuels such as wood or biodiesel. It is reported on its own line and not added to the totals.",
     "Refrigerant leak (fugitive)": "Cooling gas that escapes from air conditioners or chillers. These gases warm the air thousands of times more than CO2.",
     "Consolidation approach": "The rule for which operations you count: ones you control (operational or financial) or your ownership share (equity).",
@@ -185,7 +190,7 @@ k = f"{int(examples)}"
 with tab_quick:
     st.subheader("Quick calc: try one number")
     tip("Pick what you used, type the amount, and the answer updates straight away. Nothing here is saved to your report.")
-    kind = st.radio("What did you use?", ["Fuel in equipment", "Vehicle fuel", "Refrigerant leak", "Electricity"], horizontal=True)
+    kind = st.radio("What did you use?", ["Fuel in equipment", "Vehicle fuel", "Vehicle miles (CH4 and N2O)", "Refrigerant leak", "Electricity"], horizontal=True)
     qa, qb, qc = st.columns(3)
     q_in: dict = {}
     if kind == "Fuel in equipment":
@@ -202,6 +207,11 @@ with tab_quick:
         unit = qc.selectbox("Unit", FUEL_UNITS[:6], index=FUEL_UNITS[:6].index(native) if native in FUEL_UNITS[:6] else 0,
                             key=f"q_mob_u_{MOB[name]}")
         q_in = {"mobile": [{"fuel_id": MOB[name], "amount": amt, "unit": unit, "label": "Quick calc"}]}
+    elif kind == "Vehicle miles (CH4 and N2O)":
+        name = qa.selectbox("Vehicle type", list(VEH), key="q_veh")
+        yr = qb.number_input("Model year", min_value=2015, max_value=VEH_LATEST, value=2020, step=1, key="q_veh_y")
+        amt = qc.number_input("Miles driven", min_value=0.0, value=10000.0, step=1000.0, key="q_veh_a")
+        q_in = {"vehicles": [{"vehicle_id": VEH[name], "model_year": yr, "miles": amt, "label": "Quick calc"}]}
     elif kind == "Refrigerant leak":
         name = qa.selectbox("Gas", list(REFR), key="q_ref")
         amt = qb.number_input("Amount leaked", min_value=0.0, value=1.0, step=0.5, key="q_ref_a")
@@ -242,7 +252,7 @@ with tab_in1:
         "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS, required=True, width="small")})
 
     st.subheader("Fuel burned in company vehicles and aircraft")
-    st.caption("CO2 only in this version. CH4 and N2O for vehicles are published per mile and are not included yet.")
+    st.caption("This table gives CO2, which comes from the fuel burned. CH4 and N2O come from the miles driven: use the vehicle miles table below.")
     df_mob = frame({"Label": "object", "Fuel": "object", "Amount": "float64", "Unit": "object"},
                    [["EXAMPLE fleet", "Diesel fuel (vehicles)", 2000.0, "gallon"]] if examples else [])
     mob = st.data_editor(df_mob, num_rows="dynamic", key=f"mob{k}", width="stretch", column_config={
@@ -251,10 +261,29 @@ with tab_in1:
         "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
         "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS[:6], required=True, width="small")})
 
-    st.subheader("Refrigerant and SF6 leaks")
+    st.subheader("Vehicle miles: CH4 and N2O")
+    tip("Road vehicles also release small amounts of methane (CH4) and nitrous oxide (N2O). EPA publishes these per mile, by vehicle type and model year. "
+        "Enter the miles driven. Do not enter the fuel here again: CO2 already comes from the fuel table above.")
+    st.caption(f"Table values are for gasoline vehicles, model years 2015 to {VEH_LATEST} (EPA Hub 2025, Table 3). "
+               "For diesel, older or other vehicles, type your own CH4 and N2O factors (g per mile) in the last two columns.")
+    use_latest = st.checkbox(f"Use the {VEH_LATEST} factors for newer vehicles (model years after {VEH_LATEST})", value=True,
+                             help="The EPA table stops at the latest year it lists. Untick to get an error for newer model years instead.")
+    df_veh = frame({"Label": "object", "Vehicle type": "object", "Model year": "float64", "Miles": "float64",
+                    "Own CH4 (g/mile)": "float64", "Own N2O (g/mile)": "float64"}, [])
+    veh = st.data_editor(df_veh, num_rows="dynamic", key=f"veh{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium"),
+        "Vehicle type": st.column_config.SelectboxColumn(options=list(VEH), required=True, width="large"),
+        "Model year": st.column_config.NumberColumn(min_value=1950, max_value=2100, step=1, format="%d", width="small"),
+        "Miles": st.column_config.NumberColumn(min_value=0.0, format="%.1f", width="medium"),
+        "Own CH4 (g/mile)": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="small",
+                                                          help="Optional. Fill both own columns to override the table."),
+        "Own N2O (g/mile)": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="small")})
+
+    st.subheader("Refrigerant, SF6 and PFC leaks")
     tip("Refrigerant is the cooling gas in air conditioners and chillers. Enter how much was added back to the machine during the year "
         "(the technician's service report shows this). That amount is assumed to be what leaked out.")
-    st.caption("Mass balance method. Ozone-depleting refrigerants such as R-22 are outside the Kyoto basket and are not included.")
+    st.caption("Mass balance method. PFCs are in the list. Ozone-depleting gases (CFCs and HCFCs such as R-22) can be entered too: "
+               "they are shown on their own line and are not added to Scope 1.")
     df_ref = frame({"Label": "object", "Gas": "object", "Amount": "float64", "Unit": "object"},
                    [["EXAMPLE chiller top-up", "R-410A (blend: 50% HFC-32 / 50% HFC-125)", 3.0, "kg"]] if examples else [])
     ref = st.data_editor(df_ref, num_rows="dynamic", key=f"ref{k}", width="stretch", column_config={
@@ -296,6 +325,9 @@ inputs = {
     "stationary": rows_from(stat, STAT, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
     "mobile": rows_from(mob, MOB, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
     "refrigerants": rows_from(ref, REFR, "Gas", "gas_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
+    "vehicles": [dict(r, use_latest=use_latest) for r in rows_from(veh, VEH, "Vehicle type", "vehicle_id", {
+        "Label": "label", "Model year": "model_year", "Miles": "miles",
+        "Own CH4 (g/mile)": "ch4_g_per_mile", "Own N2O (g/mile)": "n2o_g_per_mile"})],
     "electricity": rows_from(ele, REGION, "Grid region", "region_id", {
         "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh",
         "Supplier-specific kWh": "supplier_kwh", "Supplier rate (kg CO2e/MWh)": "supplier_rate",
@@ -366,6 +398,8 @@ with tab_res:
     c3.metric("Scope 2 market-based (t CO2e)", fmt_t(S["scope2_market_t"]), help="Same energy, but using your certificates and supplier rates.")
     if S["biogenic_co2_t"] > 0:
         st.info(f"Biogenic CO2 reported separately, not in the totals: {fmt_t(S['biogenic_co2_t'])} t.")
+    if S["ods_separate_t"] > 0:
+        st.info(f"Ozone-depleting substances, reported separately and not in the totals: {fmt_t(S['ods_separate_t'])} t CO2e.")
     st.caption(f"GWP values: {inv.gwp_version} (100-year). Scope 2 is shown both ways, as the GHG Protocol Scope 2 Guidance requires.")
 
     for section, row, msg in inv.errors:
@@ -375,6 +409,8 @@ with tab_res:
     else:
         sid = {t: ", ".join(s["map_id"] for s in calc.standards_for(D, [t])) for t in {l.line_type for l in inv.lines}}
         all_bases = ["Scope 1", "Scope 2 location-based", "Scope 2 market-based"]
+        if any(l.basis == "ods_separate" for l in inv.lines):
+            all_bases.append(scope_label("ods_separate"))
         pick = st.multiselect("Show these scopes", all_bases, default=all_bases)
         shown_lines = [l for l in inv.lines if scope_label(l.basis) in pick]
         table = pd.DataFrame([{
@@ -436,7 +472,7 @@ with tab_res:
             ("Consolidation approach stated", f"Done: {boundary}"),
             ("Base year stated", "Done" if base_year.strip() else "Add a base year in the sidebar"),
             ("Emission factors and sources listed", "Done (Excel export, Sources sheet)"),
-            ("Gases included: CO2, CH4, N2O, HFCs, SF6, NF3", "Check: PFCs are not in this version"),
+            ("Gases included: CO2, CH4, N2O, HFCs, PFCs, SF6, NF3", "Done. Vehicle CH4 and N2O need miles driven. Ozone-depleting gases are shown separately"),
             ("Assurance or verification", "Not part of this tool (see ISO 14064-3 and ISAE 3410)"),
         ]
         st.dataframe(pd.DataFrame(checks, columns=["Item", "Status"]), width="stretch", hide_index=True)
@@ -445,7 +481,7 @@ with tab_res:
 with tab_whatif:
     st.subheader("What-if: how much could you cut?")
     tip("Drag the sliders to test ideas. Nothing here changes your inputs or your report. Press Reset to go back to zero.")
-    WI = {"wi_stat": "Use less fuel in equipment (%)", "wi_mob": "Use less vehicle fuel (%)",
+    WI = {"wi_stat": "Use less fuel in equipment (%)", "wi_mob": "Use less vehicle fuel and drive fewer miles (%)",
           "wi_ref": "Leak less refrigerant (%)", "wi_ele": "Use less electricity (%)",
           "wi_ren": "Share of electricity covered by green certificates (%)"}
 
@@ -470,6 +506,9 @@ with tab_whatif:
             for r in w[sec]:
                 if r.get("amount") is not None:
                     r["amount"] = r["amount"] * (1 - pct / 100)
+        for r in w["vehicles"]:
+            if r.get("miles") is not None:
+                r["miles"] = r["miles"] * (1 - cut_mob / 100)
         for r in w["electricity"]:
             if r.get("kwh") is not None:
                 r["kwh"] = r["kwh"] * (1 - cut_ele / 100)
@@ -535,8 +574,9 @@ with tab_about:
     st.subheader("What this tool does not do")
     st.markdown("""
 - **No Scope 3.** Scope 1 and Scope 2 only.
-- **Vehicle CH4 and N2O** are not included (EPA publishes them per mile).
-- **Ozone-depleting refrigerants** (CFCs, HCFCs such as R-22) and PFCs are not included.
+- **Vehicle CH4 and N2O** need the miles driven. Table factors cover gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (EPA Hub Table 4).
+- **Ozone-depleting refrigerants** (CFCs, HCFCs such as R-22) are shown on their own line and are not added to Scope 1.
+- **PFCs from industrial processes** (for example aluminium smelting or chip making) are not included. Only PFC leaks entered as a mass are.
 - **Process emissions and waste-water emissions** are not included.
 - **Canada:** grid electricity only. Canadian fuel factors are not included yet.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
