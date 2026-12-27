@@ -17,8 +17,8 @@ SUBS = {
     4: [("res", "bar_chart", "All scopes"), ("res_s1", "local_fire_department", "Scope 1"), ("res_s2", "electric_bolt", "Scope 2"),
         ("s3_res", "insights", "Scope 3"), ("whatif", "tune", "What-if")],
     5: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
-        ("cmp", "public", "Compare countries"), ("rep", "description", "Report"), ("std", "verified", "Standards"),
-        ("data", "database", "Data and sources"), ("learn", "school", "Learn"), ("about", "info", "About")],
+        ("cmp", "public", "Compare countries"), ("rep", "description", "Report"), ("std", "verified", "Standards and data"),
+        ("learn", "school", "Learn"), ("about", "info", "About")],
 }
 HINTS = {1: "Fuel burnt on site, company vehicles and leaks. Start with Quick try if you just want to see how it works.",
          2: "Electricity, steam, heat or cooling you buy.",
@@ -58,7 +58,10 @@ def active_panel() -> str:
 
 
 def css(active: str, step: int) -> str:
-    out = [f".st-key-p_{p} {{display:none;}}" for p in ALL_PANELS if p != active]
+    # hide the keyed panel AND its wrapper: an empty wrapper still adds a flex gap, which showed as a huge blank space
+    out = [f".st-key-p_{p} {{display:none;}} [data-testid=\"stLayoutWrapper\"]:has(> .st-key-p_{p}) {{display:none;}}" for p in ALL_PANELS if p != active]
+    if step not in (1, 2, 3):
+        out.append('[data-testid="stLayoutWrapper"]:has(> .st-key-scope_head) {display:none;}')
     out.append(f".st-key-nav_s{step} .stButton > button {{background:{SCOPE_COL.get(step, '#1f9d55')} !important; color:#fff !important; font-weight:600;}}")
     for i in range(step):
         out.append(f".st-key-nav_s{i} .stButton > button {{background:#e6f6ec !important; color:#0b4a2d !important;}}")

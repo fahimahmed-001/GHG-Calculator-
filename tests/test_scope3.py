@@ -490,3 +490,18 @@ def test_assurance_pack_reconciles_and_lists_sources():
     assert reg and all(r[6] for r in reg if r[0] != "(Scope 1-2)" or r[6] is not None)
     checks = " ".join(str(r[1]) for r in wb["Checks"].iter_rows(min_row=2, values_only=True))
     assert "reason" in checks.lower()
+
+
+def test_about_learn_standards_pages_render():
+    import nav
+    from streamlit.testing.v1 import AppTest
+    assert not any(sid == "data" for lst in nav.SUBS.values() for sid, _, _ in lst)
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    [b for b in at.button if b.key == "nav_s5"][0].click().run()
+    for sid in ("about", "learn", "std"):
+        [b for b in at.button if b.key == f"sub_{sid}"][0].click().run()
+        assert not at.exception, sid
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Improvement opportunities and limitations" in txt or any("Improvement opportunities and limitations" in h.value for h in at.markdown)
+    assert "What this tool does not do" not in txt
+    assert "[stLayoutWrapper]" not in nav.css("about", 5) and "stLayoutWrapper" in nav.css("about", 5)

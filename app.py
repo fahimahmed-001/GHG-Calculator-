@@ -125,7 +125,7 @@ GLOSSARY = {
     "AR5 and AR6": "Two editions of the climate science report that publish GWP values. AR6 is newer and is the default here.",
     "Scope 1": "Emissions from things your organisation burns or leaks itself: boilers, company vehicles, refrigerant leaks.",
     "Scope 2": "Emissions from the electricity, steam or heat you buy. The smoke comes out of someone else's power plant, but it is your demand.",
-    "Scope 3": "All other emissions in your supply chain and from your products. Not in this calculator.",
+    "Scope 3": "All other emissions in your value chain: what you buy, travel, freight, waste and the use and disposal of your products. Calculated in this calculator.",
     "Activity data": "The amounts you measured: litres on a fuel receipt, kWh on an electricity bill, kg of refrigerant added to a machine.",
     "Emission factor": "How much gas comes out per unit of activity, for example kg of CO2 per gallon of diesel.",
     "Location-based": "Scope 2 using the average emissions of the electricity grid where you use power.",
@@ -159,7 +159,7 @@ QUIZ = [
     ("Which of these is NOT calculated by this tool?",
      ["Fuel burned in a boiler", "Refrigerant leaks", "Emissions from products you buy from suppliers"],
      "Emissions from products you buy from suppliers",
-     "Supplier emissions are Scope 3, which is not in this version."),
+     "Supplier emissions are Scope 3. Add them on the Scope 3 pages."),
 ]
 
 # ----------------------------------------------------------------- sidebar
@@ -252,7 +252,7 @@ _P = nav.render()
 tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
 tab_res, tab_whatif = _P["res"], _P["whatif"]
 tab_plan, tab_track, tab_sites, tab_cmp, tab_rep = _P["plan"], _P["track"], _P["sites"], _P["cmp"], _P["rep"]
-tab_std, tab_data, tab_learn, tab_about = _P["std"], _P["data"], _P["learn"], _P["about"]
+tab_std, tab_learn, tab_about = _P["std"], _P["learn"], _P["about"]
 
 # ----------------------------------------------------------------- Scope 3
 ui_scope3.init_state()
@@ -515,6 +515,20 @@ with tab_start:
 <div class="fb"><b>GWP</b><span>warming power vs CO2</span></div><div class="fo">=</div>
 <div class="fb fin"><b>CO2e</b><span>one total, in tonnes</span></div></div>
 <div class="ff">CO2e = (CO2 &times; GWP of CO2) + (CH4 &times; GWP of CH4) + (N2O &times; GWP of N2O)</div></div>""", unsafe_allow_html=True)
+    st.markdown("### About this tool at a glance")
+    st.markdown("""
+| | |
+|---|---|
+| **What it is** | A free calculator for greenhouse gas emissions: Scope 1 (what you burn), Scope 2 (what you buy) and Scope 3 (your value chain). |
+| **Purpose** | To help students, small teams and sustainability professionals measure a footprint, see where it comes from, and keep the evidence behind every number. |
+| **What it can do** | Calculate in many countries, show the factor, source and standard for each line, bulk-upload data, request data from suppliers, track targets, build a product footprint, and export Word, Excel and audit files. |
+| **What it cannot do** | It is not assured, verified or legal advice. It does not cover process or waste-water emissions, land use or every country's Scope 3 factors. Stand-in factors are labelled. |
+| **Cost** | Absolutely free and open source. No paid emission database is used. |
+| **Standards used** | GHG Protocol (Corporate, Scope 2 and Scope 3 standards) for the method, IPCC AR5 or AR6 warming values, and published factors from US EPA, UK DESNZ, Australia's NGA, the EEA, Ember and others. Checklists show what IFRS S2, ESRS, GRI, CDP, SBTi and California SB 253 expect. |
+| **How it helps you** | You get a traceable number in minutes, learn the rules as you go, and can hand a reviewer a clear evidence file. |
+| **Assurance** | **This is not an assurance platform.** Results are only as good as your data. Have an assurance provider review anything you publish. |
+| **Built with** | Python 3.13, Streamlit, pandas, openpyxl, python-docx, Altair and pycountry. Tested with pytest and AppTest. Code on GitHub with automatic tests (GitHub Actions), hosted on Streamlit Community Cloud. Developed with Claude Code (Anthropic's Claude). |
+""")
     st.markdown("## What would you like to do?")
     st.caption("Pick one big button. You can change your mind any time.")
 
@@ -523,17 +537,17 @@ with tab_start:
 
     b1, b2, b3 = st.columns(3)
     b1.button("Try the example", icon=":material/play_circle:", use_container_width=True, key="go_ex",
-              help="Tick the box 'Start with example data' in the sidebar, then open step 3.")
+              help="Tick the box 'Start with example data' in the sidebar, then open step 5, Results.")
     b2.button("Use my own numbers", icon=":material/edit:", use_container_width=True, key="go_own",
-              help="Untick 'Start with example data' in the sidebar, then open step 2.")
+              help="Untick 'Start with example data' in the sidebar, then open step 2, Scope 1.")
     b3.button("Learn the basics", icon=":material/school:", use_container_width=True, key="go_learn",
-              help="Open step 4, then the Learn tab.")
+              help="Open step 6, Do more, then the Learn tab.")
     if st.session_state.get("go_ex"):
-        st.info("Tick **Start with example data** in the left sidebar, then click **3. See results** at the top.")
+        st.info("Tick **Start with example data** in the left sidebar, then click **5. Results** at the top.")
     if st.session_state.get("go_own"):
-        st.info("Untick **Start with example data** in the sidebar, then click **2. Add your numbers** at the top.")
+        st.info("Untick **Start with example data** in the sidebar, then click **2. Scope 1** at the top.")
     if st.session_state.get("go_learn"):
-        st.info("Click **4. Do more** at the top, then the **Learn** tab for words and a short quiz.")
+        st.info("Click **6. Do more** at the top, then the **Learn** tab for words and a short quiz.")
 
     st.markdown("### Your progress")
     done = sum([bool(n1), bool(n2), bool(inv.lines)])
@@ -542,15 +556,16 @@ with tab_start:
 
     st.markdown("### Your footprint so far")
     tot = max(S["scope1_t"] + S["scope2_market_t"], 0.0)
-    m1, m2, m3 = st.columns(3)
+    m1, m2, m4, m3 = st.columns(4)
     m1.metric("Scope 1 (what you burn)", f"{fmt_t(S['scope1_t'])} t")
     m2.metric("Scope 2 (what you buy)", f"{fmt_t(S['scope2_location_t'])} t")
+    m4.metric("Scope 3 (your value chain)", f"{fmt_t(S3INV.summary['total_t'])} t", help="Shown separately. Never added to Scope 1 and 2.")
     cars = tot / float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"]) if tot else 0
     m3.metric("Like cars driven for a year", f"{cars:,.0f}")
     if not inv.lines:
         empty_state("Nothing here yet", "Add your first fuel or bill, or load the example to see how it works.", "es_start")
     else:
-        st.success("Nice. Open **3. See results** for the full answer.")
+        st.success("Nice. Open **5. Results** for the full answer.")
     st.caption("Car comparison uses a US average from the EPA. It is just to help you picture the size.")
 
     st.markdown("### Your badges")
@@ -562,7 +577,7 @@ with tab_start:
     c1, c2, c3 = st.columns(3)
     c1.markdown("**Scope 1**\n\nWhat you burn or leak: boilers, generators, company cars, refrigerant.")
     c2.markdown("**Scope 2**\n\nWhat you buy: electricity, steam and heat.")
-    c3.markdown("**Scope 3**\n\nEverything else. Not in this tool yet.")
+    c3.markdown("**Scope 3**\n\nEverything else in your value chain: purchases, travel, freight, waste, products.")
 
     st.markdown("### About the developer")
     import base64, pathlib
@@ -577,29 +592,9 @@ with tab_start:
     st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
 
 with tab_learn:
-    st.subheader("Learn")
-    st.markdown("#### Glossary")
-    q = st.text_input("Search a word", placeholder="for example: scope, GWP, REC", key="gloss_q")
-    shown = {t: d for t, d in GLOSSARY.items() if q.lower() in (t + " " + d).lower()}
-    if not shown:
-        st.caption("No match. Try another word.")
-    for term, desc in shown.items():
-        with st.expander(term):
-            st.write(desc)
-
-    st.markdown("#### Test yourself")
-    answers = []
-    for i, (qq, opts, right, why) in enumerate(QUIZ):
-        answers.append(st.radio(f"{i + 1}. {qq}", opts, index=None, key=f"quiz{i}"))
-    if st.button("Check my answers"):
-        if any(a is None for a in answers):
-            st.warning("Answer all four questions first.")
-        else:
-            score = sum(a == q_[2] for a, q_ in zip(answers, QUIZ))
-            (st.success if score == len(QUIZ) else st.info)(f"You got {score} out of {len(QUIZ)}.")
-            for i, (a, q_) in enumerate(zip(answers, QUIZ)):
-                st.markdown(f"{'✅' if a == q_[2] else '❌'} **{i + 1}.** {q_[3]}")
-    st.caption("A full step-by-step guide is in docs/USER_MANUAL.md in the project.")
+    import learn
+    _fw = pd.DataFrame([{"Framework": f["name"], "What it expects for Scope 3": f["scope3_expectation"]} for f in _S3D.frameworks.values()])
+    learn.render(D, _S3D, _fw, GLOSSARY, QUIZ)
 
 # ----------------------------------------------------------------- results
 with tab_res:
@@ -786,9 +781,7 @@ with tab_std:
                      width="stretch", hide_index=True, column_config={"URL": st.column_config.LinkColumn()})
     else:
         st.info(f"No factors are loaded for {CNAME}. Pick another country or enter your own factors outside the app.")
-
-# ----------------------------------------------------------------- data and sources
-with tab_data:
+    st.divider()
     st.subheader("Where every number comes from")
     st.markdown("All factors are in the `data/` folder as CSV files. Each row has a source, table and URL. To update a factor, edit the CSV and run the tests.")
     srcs = pd.DataFrame(sorted({(f["source"], f["source_table"], f["source_url"]) for f in D.fuels.values()}
@@ -806,25 +799,8 @@ with tab_data:
 
 # ----------------------------------------------------------------- about
 with tab_about:
-    st.subheader("What this tool does not do")
-    st.info("Every result shows the factor, its source and the standards it supports. Results are not assured or verified.")
-    st.markdown("""
-- **No Scope 3.** Scope 1 and Scope 2 only.
-- **Vehicle CH4 and N2O** need the miles driven. Table factors cover gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (EPA Hub Table 4).
-- **Ozone-depleting refrigerants** (CFCs, HCFCs such as R-22) are shown on their own line and are not added to Scope 1.
-- **PFCs from industrial processes** (for example aluminium smelting or chip making) are not included. Only PFC leaks entered as a mass are.
-- **Process emissions and waste-water emissions** are not included.
-- **Canada:** grid electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Vehicle CH4 and N2O and a steam default are not loaded yet.
-- **EU (all 27 states):** grid electricity (EEA 2023), stationary fuels and road fuels in litres (CO2 from EU ETS Annex VI; CH4 and N2O from IPCC 2006 defaults), AIB residual mix 2025 for market-based Scope 2 (direct CO2 only; none for Austria and the Netherlands), and generic district heat defaults by plant type (EN 15316-4-5). Per-kilometre EU vehicle factors are not loaded.
-- **Australia:** NGA Factors 2026: state and national grid factors, the national residual mix (0.79), and 19 fuel rows (natural gas, CNG, diesel, petrol, LPG, kerosene, heating and fuel oil, four coals, vehicle diesel, petrol and LPG, heavy-duty diesel by Euro class). CO2 is separate; CH4 and N2O are DCCEEW's own CO2-e and ignore the AR5/AR6 switch.
-- **Singapore:** grid electricity only (EMA 2024, CO2 only). No Singapore fuel table is loaded yet.
-- **All other countries (about 170, incl. India, Pakistan, Bangladesh, Brazil, Chile, Saudi Arabia, UAE):** grid electricity only, from Ember (latest year, CC BY 4.0). Ember uses IPCC lifecycle factors, so these numbers include upstream and construction emissions and are higher than a stack-only factor for clean grids. They are not national Scope 2 factors. Fuels use the generic IPCC 2006 Tier 1 defaults (per GJ or per tonne). Heat is not loaded.
-- **United Kingdom:** DESNZ 2026 factors: 100 fuel rows (litres, tonnes, cubic metres or kWh), UK grid electricity, UK heat and steam, plus the AIB residual mix. CH4 and N2O are the published CO2e values, so they ignore the AR5/AR6 switch. Scope 3 and UK vehicle-distance factors are not loaded.
-- **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
-- **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
-- **What-if and equivalents** are simple illustrations, not forecasts.
-    """)
-    st.caption("Factors checked against the published sources on 27 December 2026. EPA Hub 2025 is the latest version EPA lists. eGRID2023 is the latest data year on the EPA summary page.")
+    import aboutpage
+    aboutpage.render(D, _S3D, CREATOR_NAME, LINKEDIN_URL)
 
 
 # ----------------------------------------------------------------- extra features (see ui_extra.py)
