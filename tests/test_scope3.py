@@ -505,3 +505,21 @@ def test_about_learn_standards_pages_render():
     assert "Improvement opportunities and limitations" in txt or any("Improvement opportunities and limitations" in h.value for h in at.markdown)
     assert "What this tool does not do" not in txt
     assert "[stLayoutWrapper]" not in nav.css("about", 5) and "stLayoutWrapper" in nav.css("about", 5)
+
+
+def test_start_page_buttons_and_sector_picker():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    txt = " ".join(m.value for m in at.markdown)
+    assert "200+" in txt and "It is not assured, verified or legal advice." in txt and "CO2 + CH4 + N2O" not in txt
+    [b for b in at.button if b.key == "sec_1"][0].click().run()      # Logistics and transport
+    assert not at.exception
+    df = at.session_state["s3_screen_df"]
+    assert set(df.loc[df["Relevant"], "Cat"]) == {1, 3, 4}
+    at2 = AppTest.from_file(APP, default_timeout=120).run()
+    [b for b in at2.button if b.key == "act_own"][0].click().run()
+    assert at2.session_state["nav_step"] == 1 and not at2.exception
+    [b for b in at2.button if b.key == "nav_s0"][0].click().run()
+    [b for b in at2.button if b.key == "act_ex"][0].click().run()
+    assert at2.session_state["nav_step"] == 4 and not at2.exception

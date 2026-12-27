@@ -508,60 +508,23 @@ with _P["res_s2"]:
 with tab_start:
     n1 = sum(1 for l in inv.lines if l.basis == "scope1")
     n2 = sum(1 for l in inv.lines if l.basis == "scope2_location")
-    st.markdown("""<div class="flow"><div class="fh">How every number is made</div><div class="fr">
+    _FLOW = """<div class="flow"><div class="fh">How every number is made</div><div class="fr">
 <div class="fb"><b>Activity</b><span>litres of fuel, kWh of power</span></div><div class="fo">&times;</div>
 <div class="fb"><b>Emission factor</b><span>kg of each gas per unit</span></div><div class="fo">=</div>
 <div class="fb"><b>Mass of each gas</b><span>CO2, CH4, N2O</span></div><div class="fo">&times;</div>
 <div class="fb"><b>GWP</b><span>warming power vs CO2</span></div><div class="fo">=</div>
 <div class="fb fin"><b>CO2e</b><span>one total, in tonnes</span></div></div>
-<div class="ff">CO2e = (CO2 &times; GWP of CO2) + (CH4 &times; GWP of CH4) + (N2O &times; GWP of N2O)</div></div>""", unsafe_allow_html=True)
-    st.markdown("### About this tool at a glance")
-    st.markdown("""
-| | |
-|---|---|
-| **What it is** | A free calculator for greenhouse gas emissions: Scope 1 (what you burn), Scope 2 (what you buy) and Scope 3 (your value chain). |
-| **Purpose** | To help students, small teams and sustainability professionals measure a footprint, see where it comes from, and keep the evidence behind every number. |
-| **What it can do** | Calculate in many countries, show the factor, source and standard for each line, bulk-upload data, request data from suppliers, track targets, build a product footprint, and export Word, Excel and audit files. |
-| **What it cannot do** | It is not assured, verified or legal advice. |
-| **Cost** | Absolutely free and open source. No paid emission database is used. |
-| **Standards and sources** | **Method:** GHG Protocol Corporate, Scope 2 and Scope 3 standards, with IPCC AR5 or AR6 warming values. **Factor sources:** US EPA, UK DESNZ, Australia NGA, EEA, Ember, USEEIO and national inventories. **Frameworks mapped:** IFRS S2, ESRS, GRI, CDP, SBTi and California SB 253. Each has a checklist of what it asks for, in the Standards and data tab. |
-| **How it helps you** | You get a traceable number in minutes, learn the rules as you go, and can hand a reviewer a clear evidence file. |
-| **Assurance** | **This is not an assurance platform.** Results are only as good as your data. Have an assurance provider review anything you publish. |
-| **Built with** | **Language and app:** Python 3.13 with Streamlit. **Data:** pandas and plain CSV factor files, each row with its source and link. **Outputs:** openpyxl (Excel), python-docx (Word), Altair (charts), Pillow (share cards), pycountry. **Look and feel:** custom HTML, CSS and SVG for the banner, scope colours and mobile menu. **Quality:** pytest and Streamlit AppTest with 179 automated tests, run by GitHub Actions on every change. **Hosting:** GitHub and Streamlit Community Cloud. **Development:** built with AI-assisted coding, then checked line by line against published sources. |
-""")
-    st.markdown("## What would you like to do?")
-    st.caption("Pick one big button. You can change your mind any time.")
-
-    def _use_example():
-        st.session_state["ex_flag"] = True
-
-    b1, b2, b3 = st.columns(3)
-    b1.button("Try the example", icon=":material/play_circle:", use_container_width=True, key="go_ex",
-              help="Tick the box 'Start with example data' in the sidebar, then open step 5, Results.")
-    b2.button("Use my own numbers", icon=":material/edit:", use_container_width=True, key="go_own",
-              help="Untick 'Start with example data' in the sidebar, then open step 2, Scope 1.")
-    b3.button("Learn the basics", icon=":material/school:", use_container_width=True, key="go_learn",
-              help="Open step 6, Do more, then the Learn tab.")
-    if st.session_state.get("go_ex"):
-        st.info("Tick **Start with example data** in the left sidebar, then click **5. Results** at the top.")
-    if st.session_state.get("go_own"):
-        st.info("Untick **Start with example data** in the sidebar, then click **2. Scope 1** at the top.")
-    if st.session_state.get("go_learn"):
-        st.info("Click **6. Do more** at the top, then the **Learn** tab for words and a short quiz.")
-
+<div class="ff">CO2e = (CO2 &times; GWP of CO2) + (CH4 &times; GWP of CH4) + (N2O &times; GWP of N2O)</div></div>"""
+    _tot = max(S["scope1_t"] + S["scope2_market_t"], 0.0)
+    _cars = _tot / float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"]) if _tot else 0
+    import startpage
+    startpage.render(S, S3INV.summary["total_t"], bool(inv.lines), _cars, _S3D)
+    st.markdown(_FLOW, unsafe_allow_html=True)
     st.markdown("### Your progress")
     done = sum([bool(n1), bool(n2), bool(inv.lines)])
     st.progress(done / 3, text=f"{done} of 3 steps done")
     st.markdown(f"{'✅' if n1 else '⬜'} Add fuel or leaks ({n1})   {'✅' if n2 else '⬜'} Add electricity or heat ({n2})   {'✅' if inv.lines else '⬜'} See results")
 
-    st.markdown("### Your footprint so far")
-    tot = max(S["scope1_t"] + S["scope2_market_t"], 0.0)
-    m1, m2, m4, m3 = st.columns(4)
-    m1.metric("Scope 1 (what you burn)", f"{fmt_t(S['scope1_t'])} t")
-    m2.metric("Scope 2 (what you buy)", f"{fmt_t(S['scope2_location_t'])} t")
-    m4.metric("Scope 3 (your value chain)", f"{fmt_t(S3INV.summary['total_t'])} t", help="Shown separately. Never added to Scope 1 and 2.")
-    cars = tot / float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"]) if tot else 0
-    m3.metric("Like cars driven for a year", f"{cars:,.0f}")
     if not inv.lines:
         empty_state("Nothing here yet", "Add your first fuel or bill, or load the example to see how it works.", "es_start")
     else:
@@ -747,7 +710,7 @@ with tab_whatif:
             "Today": [S["scope1_t"], S["scope2_location_t"], S["scope2_market_t"]],
             "What-if": [W["scope1_t"], W["scope2_location_t"], W["scope2_market_t"]],
         }, index=["Scope 1", "Scope 2 location", "Scope 2 market"])
-        st.bar_chart(cmp_df, horizontal=True, stack=False, color=["#0b4f6c", "#6fd08c"])
+        st.bar_chart(cmp_df, horizontal=True, stack=False, color=["#0b4a2d", "#6fd08c"])
         base = S["scope1_t"] + S["scope2_location_t"]
         new = W["scope1_t"] + W["scope2_location_t"]
         saved = base - new

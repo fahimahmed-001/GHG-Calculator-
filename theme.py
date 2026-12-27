@@ -2,19 +2,20 @@
 
 CSS = """
 <style>
-.stApp {background: linear-gradient(180deg,#e9f7ff 0%,#f4fbf6 220px,#f4fbf6 100%);}
+.stApp {background: linear-gradient(180deg,#eef8f1 0%,#f4fbf6 220px,#f4fbf6 100%);}
 [data-testid="stSidebar"] {background: linear-gradient(180deg,#d9f1e1 0%,#bfe6cb 100%);}
 [data-testid="stHeader"] {background: transparent;}
-.hero {border-radius:18px; overflow:hidden; margin:-0.5rem 0 1rem 0; min-height:260px;
+.hero {border-radius:18px; overflow:hidden; margin:-0.5rem 0 1rem 0; min-height:340px;
   box-shadow:0 6px 20px rgba(20,80,50,.18); background:#0e5a3a; position:relative;}
 .hero > svg {position:absolute; left:0; top:0; width:100%; height:100%;}
 [data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a, .stMarkdown h3 a {display:none !important;}
 .hero h1 svg, .hero .txt svg {display:none !important;}
-.hero .txt {position:relative; padding:26px 30px; max-width:56%;}
-.hero h1 {margin:0; padding:0; font-size:2.1rem; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
-.hero p {margin:.4rem 0 0 0; font-size:1rem; color:#e4f7ea;}
+.hero .txt {position:relative; padding:44px 48px; max-width:62%;}
+.hero h1 {margin:0; padding:0; font-size:4.2rem; font-weight:800; letter-spacing:-1px; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
+.hero p {margin:.6rem 0 0 0; font-size:1.4rem; line-height:1.4; color:#e4f7ea;}
 .hero .chips span {display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
-  color:#fff; border-radius:999px; padding:2px 12px; margin:10px 6px 0 0; font-size:.82rem;}
+  color:#fff; border-radius:999px; padding:7px 18px; margin:18px 10px 0 0; font-size:1rem; font-weight:600;}
+@media (max-width:760px){.hero .txt{max-width:100%; padding:28px 22px;} .hero h1{font-size:2.8rem;} .hero p{font-size:1.1rem;}}
 @keyframes spin {to {transform: rotate(360deg);}}
 .blade {transform-origin: 0 0; animation: spin 7s linear infinite;}
 .blade.b2 {animation-duration: 9s;} .blade.b3 {animation-duration: 6s;}
@@ -121,7 +122,7 @@ HERO = """
 <div class="hero">
 <svg viewBox="0 0 1200 260" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax slice">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4f6c"/><stop offset="1" stop-color="#2aa876"/></linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4a2d"/><stop offset="1" stop-color="#2aa876"/></linearGradient>
     <radialGradient id="sun"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffd54a"/></radialGradient>
   </defs>
   <rect width="1200" height="260" fill="url(#sky)"/>
@@ -139,12 +140,11 @@ HERO = """
     <path d="M1062 224 L1048 246 M1082 224 L1068 246 M1102 224 L1090 246 M1051 235 L1119 235" stroke="#cfe8ff" stroke-width="1"/>
     <polygon points="1134,252 1206,252 1220,230 1148,230" fill="#1b4f8a" stroke="#cfe8ff" stroke-width="2"/>
   </g>
-  <text x="780" y="254" fill="#c9f2d6" font-size="14" font-family="sans-serif" opacity=".9">CO2 + CH4 + N2O → CO2e</text>
 </svg>
 <div class="txt">
   <h1>TraceCO2e</h1>
   <p>Free carbon accounting, measuring, tracing and reporting tool for Scope 1, 2 and 3</p>
-  <div class="chips"><span>250+ countries</span><span>1,800+ emission factors (Scope 1, 2 and 3)</span><span>40+ standards mapped</span></div>
+  <div class="chips"><span>200+ countries</span><span>1,800+ emission factors (Scope 1, 2 and 3)</span><span>40+ standards mapped</span></div>
 </div>
 </div>
 """

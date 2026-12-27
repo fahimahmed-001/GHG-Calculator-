@@ -173,7 +173,7 @@ def hero_variant(hero: str, night: bool) -> str:
                      '<circle class="sunp" cx="1110" cy="68" r="66" fill="#ffe27a" opacity=".22"/>')
     if not night:
         return h
-    h = (h.replace('stop-color="#0b4f6c"', 'stop-color="#070d24"').replace('stop-color="#2aa876"', 'stop-color="#1a5c4a"')
+    h = (h.replace('stop-color="#0b4a2d"', 'stop-color="#070d24"').replace('stop-color="#2aa876"', 'stop-color="#1a5c4a"')
           .replace('stop-color="#fff6b0"', 'stop-color="#ffffff"').replace('stop-color="#ffd54a"', 'stop-color="#cfd8f0"')
           .replace('fill="#ffe27a" opacity=".22"', 'fill="#cfd8f0" opacity=".16"')
           .replace('<g class="cloud" fill="#ffffff" opacity=".3">', '<g class="cloud" fill="#9fb0d8" opacity=".25">')
