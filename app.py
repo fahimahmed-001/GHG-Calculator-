@@ -211,7 +211,7 @@ def tip(text: str) -> None:
 
 CREATOR_NAME = "Fahim Ahmed"
 CREATOR_BIO = "EHS and sustainability professional with about 9 years in ESG work; MSc Sustainability Studies student at Texas State University."
-LINKEDIN_URL = ""  # add the LinkedIn profile link here
+LINKEDIN_URL = "https://www.linkedin.com/in/fahimahmed01/"
 st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
 st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
