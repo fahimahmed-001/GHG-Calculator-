@@ -8,7 +8,7 @@ Rule for every phase: a factor goes in only if it has a published source, table 
 | 2 | Country selector and country-aware data tables | Done |
 | 3 | EU: all 27 member states Done: grid (EEA), stationary fuels (EU ETS Annex VI), road fuels in litres (with IPCC CH4 and N2O), AIB 2025 residual mix, generic district heat defaults (EN 15316-4-5). Not done: per-km EU vehicle factors (no verified source found), country-specific heat factors, ESRS E1-6 mapping | Mostly done |
 | 4 | United Kingdom: DESNZ 2026 fuels (100 rows), grid, heat and steam; AIB residual mix. Not loaded: UK distance-based vehicle factors, Scope 3, grid transmission losses | Done |
-| 5A | Australia: grid by state, national residual mix, 9 fuel rows (NGA 2025 via Dept of Finance; recheck against NGA 2026). Singapore: grid only (EMA 2024). Singapore fuels not loaded | Done (partly) |
+| 5A | Australia: grid by state, national residual mix, 19 fuel rows (NGA Factors 2026 workbook). Singapore: grid only (EMA 2024). Singapore fuels not loaded | Done (partly) |
 | 5B | Brazil, Chile, Saudi Arabia, UAE (was phases 6 and 7) | Planned |
 | 5C | India, Pakistan, Bangladesh (was phase 8) | Planned |
 | 5D | Worldwide grid-electricity layer for all other countries (one source), then fuels | Planned |

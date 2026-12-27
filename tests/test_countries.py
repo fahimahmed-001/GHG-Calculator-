@@ -255,9 +255,9 @@ def test_au_vehicle_petrol_and_gas():
 
 
 def test_au_grid_and_residual():
-    assert calc.calc_electricity_location(D, "AU-VIC", 10_000, "AR6").co2e_kg == pytest.approx(7800.0)
+    assert calc.calc_electricity_location(D, "AU-VIC", 10_000, "AR6").co2e_kg == pytest.approx(7400.0)
     m = calc.calc_electricity_market(D, "AU-NSW", 10_000, "AR6", re_kwh=2_000, use_residual_mix=True)
-    assert m.co2e_kg == pytest.approx(8 * 810.0)
+    assert m.co2e_kg == pytest.approx(8 * 790.0)
     assert not any("direct CO2 only" in w for w in m.warnings)
     assert "Australian national residual mix" in m.factor_note
 
@@ -269,4 +269,15 @@ def test_sg_grid():
 
 def test_au_rows_have_sources():
     au = [f for f in D.fuels.values() if f["country"] == "AU"]
-    assert len(au) == 9 and all(f["source_url"] and f["source_table"] for f in au)
+    assert len(au) == 19 and all(f["source_url"] and f["source_table"] for f in au)
+
+
+def test_au_2026_gas_split_is_kept():
+    # natural gas 1,000 m3: CO2 = 39.3 GJ x 51.4 = 2,020.02 kg; CH4+N2O CO2-e = 39.3 x 0.13 = 5.109 kg
+    ln = calc.calc_fuel(D, "AU_STAT_NG_M3", 1000, "m3", "AR6")
+    assert ln.co2_kg == pytest.approx(2020.02) and ln.other_co2e_kg == pytest.approx(5.109)
+
+
+def test_au_coal_tonnes():
+    # bituminous coal 10 t: 270 GJ x (90 + 0.04 + 0.2) = 24,364.8 kg
+    assert calc.calc_fuel(D, "AU_STAT_COAL_BITUMINOUS", 10, "tonne", "AR6").co2e_kg == pytest.approx(24364.8)
