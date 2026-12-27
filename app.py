@@ -14,6 +14,7 @@ import streamlit as st
 
 import calc
 import export
+import features
 import theme
 import ui_extra
 
@@ -208,13 +209,26 @@ def tip(text: str) -> None:
         st.info(text, icon="💡")
 
 
+CREATOR_NAME = "Fahim Ahmed"
+CREATOR_BIO = "EHS and sustainability professional with about 9 years in ESG work; MSc Sustainability Studies student at Texas State University."
+LINKEDIN_URL = ""  # add the LinkedIn profile link here
 st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
 st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
 
-(tab_start, tab_quick, tab_in1, tab_in2, tab_res, tab_whatif, tab_plan, tab_track, tab_sites, tab_cmp, tab_rep, tab_std, tab_data, tab_about) = st.tabs(
-    ["Start here", "Quick calc", "Scope 1 inputs", "Scope 2 inputs", "Results", "What-if", "Plan", "Track and targets",
-     "Sites and upload", "Compare and map", "Report", "Standards", "Data and sources", "About"])
+PROGRESS_STEPS = ["1. Start", "2. Add your numbers", "3. See results", "4. Do more"]
+top_start, top_add, top_res, top_more = st.tabs(PROGRESS_STEPS)
+with top_start:
+    tab_start = st.container()
+with top_add:
+    st.caption("Add what you used. Start with the quick try if you just want to see how it works.")
+    tab_quick, tab_in1, tab_in2 = st.tabs(["Quick try", "Fuel and leaks (Scope 1)", "Electricity and heat (Scope 2)"])
+with top_res:
+    tab_res, tab_whatif = st.tabs(["My results", "What-if sliders"])
+with top_more:
+    st.caption("Extra tools. You do not need these to get your answer.")
+    (tab_plan, tab_track, tab_sites, tab_cmp, tab_rep, tab_std, tab_data, tab_learn, tab_about) = st.tabs(
+        ["Plan cuts", "Track years", "Many sites", "Compare countries", "Report", "Standards", "Data and sources", "Learn", "About"])
 
 k = f"{int(examples)}"
 
@@ -397,33 +411,59 @@ S = inv.summary
 
 # ----------------------------------------------------------------- start here
 with tab_start:
-    st.subheader("Welcome")
-    st.markdown("This tool measures the **greenhouse gases** an organisation releases, in tonnes of **CO2e**. "
-                "No experience needed. Follow the four steps, and open the glossary whenever a word is new.")
-    c1, c2, c3 = st.columns(3)
-    c1.markdown("**Scope 1: what you burn or leak**\n\nBoilers, generators, company vehicles, refrigerant leaks.")
-    c2.markdown("**Scope 2: what you buy**\n\nElectricity, steam and heat from outside suppliers.")
-    c3.markdown("**Scope 3: everything else**\n\nSupply chain and products. *Not in this tool.*")
-
-    st.markdown("#### Your four steps")
     n1 = sum(1 for l in inv.lines if l.basis == "scope1")
     n2 = sum(1 for l in inv.lines if l.basis == "scope2_location")
-    st.markdown(
-        f"{'✅' if n1 else '⬜'} **1. Scope 1 inputs tab:** enter fuel and refrigerant amounts ({n1} line{'s' if n1 != 1 else ''} so far)\n\n"
-        f"{'✅' if n2 else '⬜'} **2. Scope 2 inputs tab:** enter electricity, steam or heat ({n2} line{'s' if n2 != 1 else ''} so far)\n\n"
-        f"{'✅' if inv.lines else '⬜'} **3. Results tab:** read your totals and download the Excel record\n\n"
-        f"{'✅' if base_year.strip() or org.strip() else '⬜'} **4. Sidebar:** add your organisation name and base year")
+    st.markdown("## What would you like to do?")
+    st.caption("Pick one big button. You can change your mind any time.")
+
+    def _use_example():
+        st.session_state["ex_flag"] = True
+
+    b1, b2, b3 = st.columns(3)
+    b1.button("Try the example", icon=":material/play_circle:", use_container_width=True, key="go_ex",
+              help="Tick the box 'Start with example data' in the sidebar, then open step 3.")
+    b2.button("Use my own numbers", icon=":material/edit:", use_container_width=True, key="go_own",
+              help="Untick 'Start with example data' in the sidebar, then open step 2.")
+    b3.button("Learn the basics", icon=":material/school:", use_container_width=True, key="go_learn",
+              help="Open step 4, then the Learn tab.")
+    if st.session_state.get("go_ex"):
+        st.info("Tick **Start with example data** in the left sidebar, then click **3. See results** at the top.")
+    if st.session_state.get("go_own"):
+        st.info("Untick **Start with example data** in the sidebar, then click **2. Add your numbers** at the top.")
+    if st.session_state.get("go_learn"):
+        st.info("Click **4. Do more** at the top, then the **Learn** tab for words and a short quiz.")
+
+    st.markdown("### Your progress")
+    done = sum([bool(n1), bool(n2), bool(inv.lines)])
+    st.progress(done / 3, text=f"{done} of 3 steps done")
+    st.markdown(f"{'✅' if n1 else '⬜'} Add fuel or leaks ({n1})   {'✅' if n2 else '⬜'} Add electricity or heat ({n2})   {'✅' if inv.lines else '⬜'} See results")
+
+    st.markdown("### Your footprint so far")
+    tot = max(S["scope1_t"] + S["scope2_market_t"], 0.0)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Scope 1 (what you burn)", f"{fmt_t(S['scope1_t'])} t")
+    m2.metric("Scope 2 (what you buy)", f"{fmt_t(S['scope2_location_t'])} t")
+    cars = tot / float(features.reference_value("EQ_VEHICLE_T_PER_YEAR")["value"]) if tot else 0
+    m3.metric("Like cars driven for a year", f"{cars:,.0f}")
     if not inv.lines:
-        st.warning("Nothing entered yet. Tick 'Start with example data' in the sidebar to see how it works, or try the Quick calc tab.")
+        st.warning("Nothing yet. Press **Try the example** to see it work.")
     else:
-        st.success(f"So far: Scope 1 = {fmt_t(S['scope1_t'])} t CO2e, Scope 2 (location-based) = {fmt_t(S['scope2_location_t'])} t CO2e.")
+        st.success("Nice. Open **3. See results** for the full answer.")
+    st.caption("Car comparison uses a US average from the EPA. It is just to help you picture the size.")
 
-    st.markdown("#### What to try")
-    st.markdown("- **Quick calc:** type one number and see the answer with the math shown.\n"
-                "- **Results → Show the math:** pick any line and see every step.\n"
-                "- **What-if:** drag sliders to see how cutting fuel or buying green power changes your totals.\n"
-                "- **Standards:** see which reporting rules each result supports.")
+    st.markdown("### The 3 big ideas")
+    c1, c2, c3 = st.columns(3)
+    c1.markdown("**Scope 1**\n\nWhat you burn or leak: boilers, generators, company cars, refrigerant.")
+    c2.markdown("**Scope 2**\n\nWhat you buy: electricity, steam and heat.")
+    c3.markdown("**Scope 3**\n\nEverything else. Not in this tool yet.")
 
+    st.markdown("### About the creator")
+    _l = LINKEDIN_URL
+    st.markdown(f"**{CREATOR_NAME}** built this calculator. {CREATOR_BIO}" + (f"  \n[Connect on LinkedIn]({_l})" if _l else ""))
+    st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
+
+with tab_learn:
+    st.subheader("Learn")
     st.markdown("#### Glossary")
     q = st.text_input("Search a word", placeholder="for example: scope, GWP, REC", key="gloss_q")
     shown = {t: d for t, d in GLOSSARY.items() if q.lower() in (t + " " + d).lower()}

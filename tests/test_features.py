@@ -159,5 +159,5 @@ def test_new_tabs_render_without_errors():
     at = AppTest.from_file(APP, default_timeout=90).run()
     assert not at.exception
     labels = [t.label for t in at.tabs]
-    for want in ("Plan", "Track and targets", "Sites and upload", "Compare and map", "Report"):
+    for want in ("Plan cuts", "Track years", "Many sites", "Compare countries", "Report"):
         assert want in labels
