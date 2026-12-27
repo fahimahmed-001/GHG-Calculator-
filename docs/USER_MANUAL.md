@@ -80,6 +80,13 @@ streamlit run app.py
 | **Data and sources** | Where every number comes from. |
 | **About** | What the tool cannot do. |
 
+### The extra tabs
+- **Plan:** slide a lever (less fuel, renewable electricity, fewer leaks) and see tonnes saved. Type your own yearly cost to get cost per tonne.
+- **Track and targets:** type emissions for several years, pick a base year and a target (for example 42% by 2030). The line says on or off track.
+- **Sites and upload:** one row per activity, each site with its own country. Start from a sector template (the amounts are placeholders) or upload a CSV or Excel file and match your column names.
+- **Compare and map:** the same electricity in different countries, plus a world map of grid factors.
+- **Report:** download a Word report and a JSON audit trail. Offsets and certificates are shown on their own line and never subtracted.
+
 ## 5. Your first 10 minutes
 
 **Step 1. Look at the example.** Keep *Start with example data* ticked. Open **Results**. You should see Scope 1 = **29.91** and Scope 2 = **400.97** tonnes CO2e. These numbers are made up. They are for practice.

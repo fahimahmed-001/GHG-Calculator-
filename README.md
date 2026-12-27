@@ -22,6 +22,13 @@ Every result shows the **emission factor, its source and the standards** it supp
 - Learn as you go: beginner tips, a searchable glossary and a short quiz are built in.
 - See a plain-language **disclosure check** against GRI 305, IFRS S2 and ESRS E1-6.
 
+**New tabs:** **Plan** (reduction levers with tonnes saved and cost per tonne), **Track and targets** (several years, base year, on/off-track line),
+**Sites and upload** (many sites in different countries, CSV or Excel upload, sector templates), **Compare and map** (same kWh in different grids, world map),
+**Report** (Word report pack, disclosure data sheet, uncertainty range, equivalents, JSON audit trail). Also a refrigerant top-up helper on the Scope 1 tab.
+
+Not built, because no verified source was available: hourly or monthly grid factors, transmission and distribution losses, process-emission factors,
+country-specific heat factors outside the EU, UK and US, CDP and ISSB table layouts.
+
 ## How it works
 
 ```

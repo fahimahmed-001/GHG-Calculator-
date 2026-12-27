@@ -15,6 +15,7 @@ import streamlit as st
 import calc
 import export
 import theme
+import ui_extra
 
 st.set_page_config(page_title="GHG Calculator: Scope 1 and 2", page_icon="🌍", layout="wide")
 D = calc.load_data()
@@ -211,8 +212,9 @@ st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
 st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
 
-(tab_start, tab_quick, tab_in1, tab_in2, tab_res, tab_whatif, tab_std, tab_data, tab_about) = st.tabs(
-    ["Start here", "Quick calc", "Scope 1 inputs", "Scope 2 inputs", "Results", "What-if", "Standards", "Data and sources", "About"])
+(tab_start, tab_quick, tab_in1, tab_in2, tab_res, tab_whatif, tab_plan, tab_track, tab_sites, tab_cmp, tab_rep, tab_std, tab_data, tab_about) = st.tabs(
+    ["Start here", "Quick calc", "Scope 1 inputs", "Scope 2 inputs", "Results", "What-if", "Plan", "Track and targets",
+     "Sites and upload", "Compare and map", "Report", "Standards", "Data and sources", "About"])
 
 k = f"{int(examples)}"
 
@@ -652,3 +654,19 @@ with tab_about:
 - **What-if and equivalents** are simple illustrations, not forecasts.
     """)
     st.caption("Factors checked against the published sources on 27 December 2026. EPA Hub 2025 is the latest version EPA lists. eGRID2023 is the latest data year on the EPA summary page.")
+
+
+# ----------------------------------------------------------------- extra features (see ui_extra.py)
+_meta = {"org": org, "year": int(year), "base_year": base_year, "boundary": boundary}
+with tab_in1:
+    ui_extra.refrigerant_helper(D, gwp_version, REFR)
+with tab_plan:
+    ui_extra.tab_plan(D, inputs, inv, gwp_version, REGION)
+with tab_track:
+    ui_extra.tab_track(inv, base_year, year)
+with tab_sites:
+    ui_extra.tab_sites(D, gwp_version, country)
+with tab_cmp:
+    ui_extra.tab_compare(D, gwp_version, country)
+with tab_rep:
+    ui_extra.tab_report(D, inputs, inv, gwp_version, _meta, country, CNAME)
