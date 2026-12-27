@@ -216,6 +216,7 @@ st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
 st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
 
+stepper_slot = st.empty()
 PROGRESS_STEPS = ["1. Start", "2. Add your numbers", "3. See results", "4. Do more"]
 top_start, top_add, top_res, top_more = st.tabs(PROGRESS_STEPS)
 with top_start:
@@ -409,6 +410,25 @@ inputs = {
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
 
+def _stepper(active_done: int) -> str:
+    names = ["Start", "Add numbers", "See results", "Do more"]
+    parts = []
+    for i, nme in enumerate(names):
+        done = i < active_done
+        cur = i == active_done
+        bg = "#1f9d55" if (done or cur) else "#eef3ef"
+        fg = "#fff" if (done or cur) else "#5e5e5e"
+        ring = "box-shadow:0 0 0 5px #e6f6ec;" if cur else ""
+        parts.append(f'<div class="stp"><div class="dot" style="background:{bg};color:{fg};{ring}">{"&#10003;" if done else i + 1}</div>'
+                     f'<div class="lbl" style="font-weight:{600 if cur else 400}">{nme}</div></div>')
+        if i < 3:
+            parts.append(f'<div class="bar" style="background:{"#1f9d55" if done else "#d8e6dc"}"></div>')
+    return '<div class="stepper">' + "".join(parts) + "</div>"
+
+
+_done = 1 + (1 if inv.lines else 0) + (1 if inv.lines else 0)
+stepper_slot.markdown(_stepper(min(_done, 3)), unsafe_allow_html=True)
+
 # ----------------------------------------------------------------- start here
 with tab_start:
     n1 = sum(1 for l in inv.lines if l.basis == "scope1")
@@ -457,9 +477,16 @@ with tab_start:
     c2.markdown("**Scope 2**\n\nWhat you buy: electricity, steam and heat.")
     c3.markdown("**Scope 3**\n\nEverything else. Not in this tool yet.")
 
-    st.markdown("### About the creator")
-    _l = LINKEDIN_URL
-    st.markdown(f"**{CREATOR_NAME}** built this calculator. {CREATOR_BIO}" + (f"  \n[Connect on LinkedIn]({_l})" if _l else ""))
+    st.markdown("### About the developer")
+    import base64, pathlib
+    _img = base64.b64encode((pathlib.Path(__file__).parent / "assets" / "developer.jpg").read_bytes()).decode()
+    _li = (f'<a class="li" href="{LINKEDIN_URL}" target="_blank">Connect on LinkedIn</a>' if LINKEDIN_URL else "")
+    st.markdown(f'''<div class="devcard"><img src="data:image/jpeg;base64,{_img}" alt="Fahim Ahmed"/>
+<div><div class="k">DEVELOPED BY</div><div class="n">{CREATOR_NAME}</div>
+<div class="r">&#127891; MSc student in Sustainability Studies, Texas State University</div>
+<div class="r">&#128187; BSc in Computer Science and Engineering</div>
+<div class="r">&#128188; 9+ years in EHS, sustainability, supply chain and lean operations across multinational organizations</div>
+{_li}</div></div>''', unsafe_allow_html=True)
     st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
 
 with tab_learn:

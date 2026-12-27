@@ -21,6 +21,16 @@ CSS = """
 [data-testid="stMetric"] {background:#ffffff; border:1px solid #cfe9d8; border-left:6px solid #1f9d55;
   border-radius:14px; padding:14px 16px; box-shadow:0 2px 8px rgba(20,80,50,.08);}
 [data-testid="stMetricValue"] {color:#0e5a3a;}
+.stepper {display:flex; align-items:center; background:#fff; border:1px solid #d3e8da; border-radius:16px; padding:14px 18px; margin:6px 0 12px 0; box-shadow:0 1px 4px rgba(20,80,50,.08);}
+.stepper .stp {display:flex; flex-direction:column; align-items:center; gap:6px; min-width:90px;}
+.stepper .dot {width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700;}
+.stepper .lbl {font-size:.85rem; color:#0b4a2d;}
+.stepper .bar {flex:1; height:4px; border-radius:2px; margin:0 4px 24px 4px;}
+.devcard {display:flex; gap:18px; align-items:flex-start; background:#fff; border:1px solid #d3e8da; border-radius:16px; padding:18px 20px; box-shadow:0 1px 4px rgba(20,80,50,.08);}
+.devcard img {width:96px; height:96px; border-radius:50%; object-fit:cover; border:3px solid #e6f6ec; flex:none;}
+.devcard .k {font-size:.72rem; letter-spacing:.08em; color:#5e7a6a;} .devcard .n {font-size:1.3rem; font-weight:700; color:#0b4a2d; margin:2px 0 8px 0;}
+.devcard .r {font-size:.95rem; line-height:1.7; color:#1c3a2a;}
+.devcard a.li {display:inline-block; margin-top:10px; background:#1f9d55; color:#fff !important; padding:7px 16px; border-radius:8px; text-decoration:none; font-weight:600; font-size:.9rem;}
 /* main steps: big white cards */
 .stTabs [data-baseweb="tab-list"] {gap:10px; background:transparent; padding:2px 0 8px 0; flex-wrap:wrap;}
 .stTabs [data-baseweb="tab"] {background:#ffffff; border:1.5px solid #d3e8da; border-radius:14px; padding:12px 22px; height:auto;
