@@ -593,3 +593,30 @@ def countries_with_data(d: Data) -> dict:
     for (_, code) in d.purchased:
         bump(code, "steam")
     return out
+
+
+def country_sources(d: Data, country: str) -> list[dict]:
+    """What data this calculator uses for one country, read straight from the loaded rows.
+    Nothing here is a legal requirement: it only says which published source supplies each kind of factor."""
+    out, seen = [], set()
+    def add(kind, source, table, url, note=""):
+        key = (kind, source, table)
+        if key not in seen:
+            seen.add(key)
+            out.append({"kind": kind, "source": source, "table": table, "url": url, "note": note})
+    for r in d.grid.values():
+        if r["country"] == country:
+            add("Scope 2 grid electricity (location-based)", r["source"], r["source_table"], r["source_url"],
+                "Lifecycle basis, not a strict operational factor" if str(r.get("notes", "")).startswith("Lifecycle") else "")
+    rm = d.residual.get(country)
+    if rm and rm.get("status") == "PUBLISHED":
+        add("Scope 2 residual mix (market-based)", rm["source"], rm["source_table"], rm["source_url"])
+    fc = fuel_country(d, country)
+    table = fc if any(f["country"] == fc for f in d.fuels.values()) else "IPCC"
+    for f in d.fuels.values():
+        if f["country"] == table:
+            add("Scope 1 fuels" + (" (generic IPCC defaults)" if table == "IPCC" else ""), f["source"], f["source_table"], f["source_url"])
+    for (_, code), p in d.purchased.items():
+        if code == fc:
+            add("Scope 2 steam and heat", p["source"], p["source_table"], p["source_url"])
+    return out

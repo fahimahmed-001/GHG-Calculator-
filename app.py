@@ -22,7 +22,7 @@ D = calc.load_data()
 # ----------------------------------------------------------------- helpers
 COVERAGE = calc.countries_with_data(D)
 # Countries that can be picked: those with at least a grid factor or a fuel factor loaded.
-AVAILABLE = [c for c in D.countries if c in COVERAGE and (COVERAGE[c]["grid"] or COVERAGE[c]["fuels"]) and D.countries[c]["region_group"] != "Default table"]
+AVAILABLE = [c for c in D.countries if D.countries[c]["region_group"] != "Default table"]  # every country is listed; the sidebar says what is not loaded
 NONE_LOADED = "(none loaded for this country yet)"
 FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ", "kWh"]
 STEAM_UNITS = ["mmBtu", "therm", "GJ", "kWh"]
@@ -199,7 +199,7 @@ if USES_IPCC:
     st.sidebar.info(f"No national fuel table for {D.countries[country]['country_name']}. Fuels use the generic IPCC 2006 Tier 1 defaults (per GJ or per tonne, not per litre).")
 for _label, _m in (("fuels in equipment", STAT), ("vehicle fuels", MOB), ("grid regions", REGION)):
     if not _m:
-        st.sidebar.warning(f"No {_label} are loaded for {CNAME} yet. Pick another country, or enter nothing in that table.")
+        st.sidebar.warning(f"No {_label} are loaded for {CNAME} yet. Pick another country, or leave that table empty.")
 
 
 def tip(text: str) -> None:
@@ -606,6 +606,14 @@ with tab_std:
         "plain_language": "In plain language", "verification": "Verification"}),
         width="stretch", hide_index=True)
     st.caption("Deadlines, thresholds and status of laws change often. Use your Regulation Register for current rules.")
+    st.markdown(f"**Data used for {CNAME}**")
+    st.caption("Method for every country: GHG Protocol Corporate Standard and Scope 2 Guidance (location-based and market-based), with your chosen AR5 or AR6 warming values. This list says which published source supplies each factor. It does not say what a national law requires.")
+    _cs = calc.country_sources(D, country)
+    if _cs:
+        st.dataframe(pd.DataFrame(_cs).rename(columns={"kind": "For", "source": "Source", "table": "Table", "url": "URL", "note": "Note"}),
+                     width="stretch", hide_index=True, column_config={"URL": st.column_config.LinkColumn()})
+    else:
+        st.info(f"No factors are loaded for {CNAME}. Pick another country or enter your own factors outside the app.")
 
 # ----------------------------------------------------------------- data and sources
 with tab_data:

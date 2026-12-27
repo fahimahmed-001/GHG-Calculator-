@@ -326,3 +326,26 @@ def test_india_app_uses_ipcc_fuels():
     assert "IPCC" not in sel.options
     sel.select("IN").run()
     assert not at.exception
+
+
+def test_every_iso_country_is_listed():
+    import pycountry
+    assert {c.alpha_2 for c in pycountry.countries} <= set(D.countries)
+
+
+def test_country_sources_for_loaded_and_empty_countries():
+    de = {r["kind"] for r in calc.country_sources(D, "DE")}
+    assert {"Scope 2 grid electricity (location-based)", "Scope 2 residual mix (market-based)", "Scope 1 fuels", "Scope 2 steam and heat"} <= de
+    in_ = calc.country_sources(D, "IN")
+    assert any("IPCC" in r["kind"] for r in in_) and any(r["note"].startswith("Lifecycle") for r in in_)
+    assert not [r for r in calc.country_sources(D, "MC") if "grid" in r["kind"]]
+
+
+def test_every_country_page_loads():
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+    app = str(Path(__file__).resolve().parents[1] / "app.py")
+    for code in ("MC", "IN", "DE", "AU"):
+        at = AppTest.from_file(app, default_timeout=60).run()
+        [s for s in at.selectbox if s.label == "Country"][0].select(code).run()
+        assert not at.exception, code

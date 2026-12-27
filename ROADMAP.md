@@ -12,6 +12,7 @@ Rule for every phase: a factor goes in only if it has a published source, table 
 | 5B | Brazil, Chile, Saudi Arabia, UAE: grid from Ember (lifecycle). National sources and fuels not loaded: no readable official source found yet | Done (grid + IPCC fuels) |
 | 5C | India, Pakistan, Bangladesh: grid from Ember (lifecycle). India CEA v22.0 (FY2025-26) could not be read, so no national value is loaded. Fuels not loaded | Done (grid + IPCC fuels) |
 | 5D | Worldwide grid layer: 177 countries from Ember Yearly Electricity Data (latest year, lifecycle basis). Fuels and heat to follow | Done (grid + IPCC fuels) |
+| 5E | Every ISO country listed in the app (249) plus the EU. Each country page shows which published source supplies each factor. 41 small territories and microstates have no grid or fuel data loaded | Done |
 | (old) 6 | Brazil and Chile (national inventories and grid operators) | Planned |
 | 7 | Saudi Arabia and UAE | Planned |
 | 8 | India, Pakistan and Bangladesh (CEA grid factors; national data where it exists) | Planned |
