@@ -1,0 +1,66 @@
+"""Visual theme: green-energy look (CSS and hero banner). No calculation logic here."""
+
+CSS = """
+<style>
+.stApp {background: linear-gradient(180deg,#e9f7ff 0%,#f4fbf6 220px,#f4fbf6 100%);}
+[data-testid="stSidebar"] {background: linear-gradient(180deg,#d9f1e1 0%,#bfe6cb 100%);}
+[data-testid="stHeader"] {background: transparent;}
+.hero {border-radius:18px; overflow:hidden; margin:-0.5rem 0 1rem 0; min-height:260px;
+  box-shadow:0 6px 20px rgba(20,80,50,.18); background:#0e5a3a; position:relative;}
+.hero svg {position:absolute; left:0; top:0; width:100%; height:100%;}
+.hero .txt {position:relative; padding:26px 30px; max-width:56%;}
+.hero h1 {margin:0; padding:0; font-size:2.1rem; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
+.hero p {margin:.4rem 0 0 0; font-size:1rem; color:#e4f7ea;}
+.hero .chips span {display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
+  color:#fff; border-radius:999px; padding:2px 12px; margin:10px 6px 0 0; font-size:.82rem;}
+@keyframes spin {to {transform: rotate(360deg);}}
+.blade {transform-origin: 0 0; animation: spin 7s linear infinite;}
+.blade.b2 {animation-duration: 9s;} .blade.b3 {animation-duration: 6s;}
+@keyframes drift {0%{transform:translateX(0)} 50%{transform:translateX(18px)} 100%{transform:translateX(0)}}
+.cloud {animation: drift 12s ease-in-out infinite;}
+[data-testid="stMetric"] {background:#ffffff; border:1px solid #cfe9d8; border-left:6px solid #1f9d55;
+  border-radius:14px; padding:14px 16px; box-shadow:0 2px 8px rgba(20,80,50,.08);}
+[data-testid="stMetricValue"] {color:#0e5a3a;}
+.stTabs [data-baseweb="tab-list"] {gap:6px; background:#e3f4e8; padding:6px; border-radius:14px;}
+.stTabs [data-baseweb="tab"] {border-radius:10px; padding:6px 14px; height:auto;}
+.stTabs [aria-selected="true"] {background:#1f9d55; color:#fff !important;}
+.stTabs [aria-selected="true"] p {color:#fff !important;}
+.stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display:none;}
+div.stButton > button, div.stDownloadButton > button {background:#1f9d55; color:#fff; border:0; border-radius:10px;}
+div.stButton > button:hover, div.stDownloadButton > button:hover {background:#0e7a40; color:#fff;}
+[data-testid="stAlert"] {border-radius:12px;}
+h2, h3 {color:#0e5a3a;}
+</style>
+"""
+
+HERO = """
+<div class="hero">
+<svg viewBox="0 0 1200 260" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4f6c"/><stop offset="1" stop-color="#2aa876"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffd54a"/></radialGradient>
+  </defs>
+  <rect width="1200" height="260" fill="url(#sky)"/>
+  <circle cx="1110" cy="68" r="66" fill="#ffe27a" opacity=".22"/>
+  <circle cx="1110" cy="68" r="36" fill="url(#sun)"/>
+  <g class="cloud" fill="#ffffff" opacity=".3"><ellipse cx="760" cy="50" rx="60" ry="15"/><ellipse cx="810" cy="42" rx="38" ry="13"/></g>
+  <g class="cloud" fill="#ffffff" opacity=".22"><ellipse cx="980" cy="120" rx="50" ry="12"/><ellipse cx="1020" cy="112" rx="30" ry="10"/></g>
+  <path d="M0 215 Q220 170 440 205 T840 198 T1200 188 L1200 260 L0 260Z" fill="#1c7f55"/>
+  <path d="M0 240 Q280 205 540 235 T1200 225 L1200 260 L0 260Z" fill="#14633f"/>
+  <rect x="837.125" y="96" width="5.75" height="118" fill="#f2fff6"/><g transform="translate(840 96) scale(1.15)"><g class="blade " fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
+  <rect x="922.625" y="122" width="4.75" height="96" fill="#f2fff6"/><g transform="translate(925 122) scale(0.95)"><g class="blade b2" fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
+  <rect x="988.05" y="144" width="3.9000000000000004" height="78" fill="#f2fff6"/><g transform="translate(990 144) scale(0.78)"><g class="blade b3" fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
+  <g>
+    <polygon points="1040,246 1112,246 1126,224 1054,224" fill="#1b4f8a" stroke="#cfe8ff" stroke-width="2"/>
+    <path d="M1062 224 L1048 246 M1082 224 L1068 246 M1102 224 L1090 246 M1051 235 L1119 235" stroke="#cfe8ff" stroke-width="1"/>
+    <polygon points="1134,252 1206,252 1220,230 1148,230" fill="#1b4f8a" stroke="#cfe8ff" stroke-width="2"/>
+  </g>
+  <text x="780" y="254" fill="#c9f2d6" font-size="14" font-family="sans-serif" opacity=".9">CO2 + CH4 + N2O → CO2e</text>
+</svg>
+<div class="txt">
+  <h1>GHG Calculator<br>Scope 1 and Scope 2</h1>
+  <p>Measure your carbon footprint. See the factor, the source and the standard behind every number.</p>
+  <div class="chips"><span>EPA factors</span><span>GHG Protocol</span><span>GRI · IFRS S2 · ESRS</span></div>
+</div>
+</div>
+"""

@@ -1,0 +1,16 @@
+from_unit,to_unit,multiplier,source,note
+gallon,litre,3.785411784,NIST SP 811 Appendix B (US liquid gallon),Exact by definition
+imperial gallon,litre,4.54609,NIST SP 811 Appendix B,Exact by definition. UK and some Commonwealth countries.
+barrel,gallon,42,US petroleum industry standard barrel,42 US gallons
+scf,cubic metre,0.028316846592,NIST SP 811 (cubic foot = 0.028316846592 m3),Exact by definition. See the note in the README about gas reference temperature.
+mcf,scf,1000,Standard industry unit,1 mcf = 1000 standard cubic feet
+ccf,scf,100,Standard industry unit,1 ccf = 100 standard cubic feet
+short ton,kg,907.18474,NIST SP 811 Appendix B,Exact by definition
+tonne,kg,1000,SI,Metric tonne
+lb,kg,0.45359237,NIST SP 811 Appendix B,Exact by definition
+kg,g,1000,SI,
+kWh,MWh,0.001,SI,
+kWh,mmBtu,0.00341214,Standard energy conversion: 1 kWh = 3412.14 Btu,Heat equivalent of electricity. Only used if you enter purchased steam or heat in kWh.
+therm,mmBtu,0.1,US convention: 1 therm = 100000 Btu,Exact by definition
+GJ,mmBtu,0.947817,1 mmBtu = 1.055056 GJ (Btu IT),Rounded
+mile,km,1.609344,NIST SP 811 Appendix B,Exact by definition

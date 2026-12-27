@@ -1,0 +1,546 @@
+"""Scope 1 and Scope 2 GHG calculator (Streamlit).
+
+Run locally:   streamlit run app.py
+All factors come from the CSV files in data/. See README.md and docs/USER_MANUAL.md.
+"""
+from __future__ import annotations
+
+import copy
+import math
+from datetime import date
+
+import pandas as pd
+import streamlit as st
+
+import calc
+import export
+import theme
+
+st.set_page_config(page_title="GHG Calculator: Scope 1 and 2", page_icon="🌍", layout="wide")
+D = calc.load_data()
+
+# ----------------------------------------------------------------- helpers
+STAT = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "stationary"}
+MOB = {f["fuel_name"]: k for k, f in D.fuels.items() if f["combustion_type"] == "mobile"}
+REFR = {g["gas_name"]: k for k, g in D.gwp.items() if g["kind"] in ("refrigerant", "blend")}
+REGION = {r["region_name"]: k for k, r in D.grid.items()}
+FUEL_UNITS = ["gallon", "litre", "scf", "cubic metre", "mcf", "ccf", "short ton", "tonne", "kg", "mmBtu", "therm", "GJ"]
+STEAM_UNITS = ["mmBtu", "therm", "GJ", "kWh"]
+MASS_UNITS = ["kg", "lb", "tonne"]
+
+APPLIES_PLAIN = {
+    "all": "Everything", "gwp": "Warming values (GWP)",
+    "scope1_stationary": "Scope 1: fuel in equipment", "scope1_mobile": "Scope 1: vehicles",
+    "scope1_fugitive": "Scope 1: refrigerant leaks", "scope2_location": "Scope 2: location-based",
+    "scope2_market": "Scope 2: market-based", "scope2_steam": "Scope 2: steam and heat",
+}
+GASOLINE_KG_PER_GAL = D.fuels["MOB_GAS"]["co2_kg_per_unit"]  # from data/fuel_factors.csv
+
+
+def clean(v):
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return None
+    return v
+
+
+def rows_from(df: pd.DataFrame, mapping: dict, name_col: str, id_key: str, rename: dict) -> list[dict]:
+    out = []
+    for rec in df.to_dict("records"):
+        row = {id_key: mapping.get(rec.get(name_col))}
+        for src, dst in rename.items():
+            row[dst] = clean(rec.get(src))
+        out.append(row)
+    return out
+
+
+def frame(cols: dict, rows: list) -> pd.DataFrame:
+    """Editor table with explicit column types, so empty tables still accept text and numbers."""
+    data = {c: pd.Series([r[i] for r in rows], dtype=t) for i, (c, t) in enumerate(cols.items())}
+    return pd.DataFrame(data)
+
+
+def fmt_t(x: float) -> str:
+    return f"{x:,.2f}" if abs(x) >= 1 else f"{x:,.4f}"
+
+
+def plain_applies(text: str) -> str:
+    return "; ".join(APPLIES_PLAIN.get(p.strip(), p.strip()) for p in text.split(";"))
+
+
+def scope_label(basis: str) -> str:
+    return {"scope1": "Scope 1", "scope2_location": "Scope 2 location-based",
+            "scope2_market": "Scope 2 market-based"}.get(basis, basis)
+
+
+def gasoline_gallons(co2e_kg: float) -> float:
+    return co2e_kg / GASOLINE_KG_PER_GAL
+
+
+def math_table(line: calc.Line, version: str) -> pd.DataFrame:
+    """Gas-by-gas working for one result line."""
+    rows = []
+    if line.co2_kg:
+        rows.append(("CO2", line.co2_kg, 1.0))
+    if line.ch4_kg:
+        rows.append(("CH4 (methane)", line.ch4_kg, calc.gwp_value(D, "CH4", version)))
+    if line.n2o_kg:
+        rows.append(("N2O (nitrous oxide)", line.n2o_kg, calc.gwp_value(D, "N2O", version)))
+    if line.fgas_co2e_kg:
+        rows.append(("Refrigerant gas (already in CO2e)", line.fgas_co2e_kg, 1.0))
+    if line.other_co2e_kg:
+        rows.append(("CO2e (source gives no gas split)", line.other_co2e_kg, 1.0))
+    df = pd.DataFrame(rows, columns=["Gas", "Amount (kg)", "Warming value (GWP)"])
+    df["CO2e (kg)"] = df["Amount (kg)"] * df["Warming value (GWP)"]
+    return df
+
+
+def show_math(line: calc.Line, version: str) -> None:
+    st.markdown(f"**Step 1. Your activity:** {line.amount:,.2f} {line.unit} of *{line.activity}*")
+    st.markdown(f"**Step 2. The factor used:** {line.factor_note}")
+    st.caption(f"Source: {line.source}")
+    df = math_table(line, version)
+    if len(df):
+        st.markdown(f"**Step 3. Turn each gas into CO2e** (warming values: {version}, 100-year)")
+        st.dataframe(df.round(4), hide_index=True, width="stretch")
+    st.markdown(f"**Step 4. Add up:** {line.co2e_kg:,.2f} kg CO2e = **{line.co2e_t:,.4f} tonnes CO2e**")
+    if line.biogenic_co2_kg:
+        st.caption(f"Plus {line.biogenic_co2_kg:,.2f} kg of biogenic CO2, reported separately and not added to the total.")
+    for w in line.warnings:
+        st.warning(w)
+
+
+GLOSSARY = {
+    "Greenhouse gas": "A gas that traps heat in the air. The main ones here are carbon dioxide (CO2), methane (CH4) and nitrous oxide (N2O).",
+    "CO2e (carbon dioxide equivalent)": "One common unit for all gases. A gas that warms the planet more than CO2 counts for more. 1 kg of CO2 is 1 kg CO2e.",
+    "GWP (global warming potential)": "How much warming 1 kg of a gas causes compared with 1 kg of CO2, over 100 years. This is the 'warming value' in the calculator.",
+    "AR5 and AR6": "Two editions of the climate science report that publish GWP values. AR6 is newer and is the default here.",
+    "Scope 1": "Emissions from things your organisation burns or leaks itself: boilers, company vehicles, refrigerant leaks.",
+    "Scope 2": "Emissions from the electricity, steam or heat you buy. The smoke comes out of someone else's power plant, but it is your demand.",
+    "Scope 3": "All other emissions in your supply chain and from your products. Not in this calculator.",
+    "Activity data": "The amounts you measured: litres on a fuel receipt, kWh on an electricity bill, kg of refrigerant added to a machine.",
+    "Emission factor": "How much gas comes out per unit of activity, for example kg of CO2 per gallon of diesel.",
+    "Location-based": "Scope 2 using the average emissions of the electricity grid where you use power.",
+    "Market-based": "Scope 2 using what you bought: green certificates, a supplier's own rate, or the leftover grid mix.",
+    "Grid region (eGRID)": "A US area with its own mix of power plants. EPA publishes one emission rate for each region.",
+    "Certificate (REC)": "A document proving that 1 MWh of renewable power was generated. If you own it, that electricity counts as zero in market-based Scope 2.",
+    "Residual mix": "The grid mix left over after everyone's certificates are taken out. Used for electricity that has no certificate.",
+    "Biogenic CO2": "CO2 from burning plant-based fuels such as wood or biodiesel. It is reported on its own line and not added to the totals.",
+    "Refrigerant leak (fugitive)": "Cooling gas that escapes from air conditioners or chillers. These gases warm the air thousands of times more than CO2.",
+    "Consolidation approach": "The rule for which operations you count: ones you control (operational or financial) or your ownership share (equity).",
+    "Base year": "The year you compare against later, to see if emissions went up or down.",
+    "Tonne (t)": "A metric tonne: 1,000 kg. A 'short ton' is the US ton: about 907 kg.",
+    "mmBtu": "One million British thermal units, a way to measure fuel energy. Natural gas bills often use it.",
+    "kWh and MWh": "Units of electricity. 1 MWh = 1,000 kWh. A typical electricity bill is in kWh.",
+    "Assurance (verification)": "A check by an independent person that your numbers are right. This tool does not do that.",
+}
+
+QUIZ = [
+    ("A gas boiler in your school burns natural gas on site. Which scope is that?",
+     ["Scope 1", "Scope 2", "Scope 3"], "Scope 1",
+     "You burn the fuel yourself, so it is Scope 1."),
+    ("Your building buys electricity from the grid. Which scope is that?",
+     ["Scope 1", "Scope 2", "Scope 3"], "Scope 2",
+     "Purchased electricity is Scope 2."),
+    ("Why do we use CO2e?",
+     ["It adds different gases together in one unit", "It measures how hot a building is", "It is the price of a carbon credit"],
+     "It adds different gases together in one unit",
+     "CO2e converts each gas into the amount of CO2 that would warm the planet the same."),
+    ("Which of these is NOT calculated by this tool?",
+     ["Fuel burned in a boiler", "Refrigerant leaks", "Emissions from products you buy from suppliers"],
+     "Emissions from products you buy from suppliers",
+     "Supplier emissions are Scope 3, which is not in this version."),
+]
+
+# ----------------------------------------------------------------- sidebar
+with st.sidebar:
+    st.header("Report settings")
+    tips_on = st.checkbox("Show beginner tips", value=True, help="Blue help boxes that explain each step in plain words.")
+    org = st.text_input("Organisation")
+    year = st.number_input("Reporting year", 2000, 2100, date.today().year - 1)
+    base_year = st.text_input("Base year (optional)", help="The year you compare future years against.")
+    boundary = st.selectbox("Consolidation approach", ["Operational control", "Financial control", "Equity share"],
+                            help="Sets which operations you count. Pick one and use it every year (GHG Protocol Corporate Standard, Ch. 3). If unsure, 'Operational control' is the most common.")
+    gwp_version = st.radio("GWP values (100-year)", ["AR6", "AR5"], horizontal=True,
+                           help="GWP = how much warming a gas causes compared with CO2. GHG Protocol recommends the latest values (AR6). Some US programs still use AR5.")
+    examples = st.checkbox("Start with example data", value=True,
+                           help="Untick to clear the example rows. The example numbers are made up.")
+    st.caption("Factors: EPA GHG Emission Factors Hub 2025, EPA eGRID2023, Environment and Climate Change Canada NIR 2025, GHG Protocol GWP table (Aug 2024).")
+
+
+def tip(text: str) -> None:
+    if tips_on:
+        st.info(text, icon="💡")
+
+
+st.markdown(theme.CSS, unsafe_allow_html=True)
+st.markdown(theme.HERO, unsafe_allow_html=True)
+st.caption("Every result shows the factor, its source, and the standards it supports. Not assured or verified.")
+
+(tab_start, tab_quick, tab_in1, tab_in2, tab_res, tab_whatif, tab_std, tab_data, tab_about) = st.tabs(
+    ["Start here", "Quick calc", "Scope 1 inputs", "Scope 2 inputs", "Results", "What-if", "Standards", "Data and sources", "About"])
+
+k = f"{int(examples)}"
+
+# ----------------------------------------------------------------- Quick calc
+with tab_quick:
+    st.subheader("Quick calc: try one number")
+    tip("Pick what you used, type the amount, and the answer updates straight away. Nothing here is saved to your report.")
+    kind = st.radio("What did you use?", ["Fuel in equipment", "Vehicle fuel", "Refrigerant leak", "Electricity"], horizontal=True)
+    qa, qb, qc = st.columns(3)
+    q_in: dict = {}
+    if kind == "Fuel in equipment":
+        name = qa.selectbox("Fuel", list(STAT), key="q_stat")
+        amt = qb.number_input("Amount", min_value=0.0, value=1000.0, step=100.0, key="q_stat_a")
+        native = D.fuels[STAT[name]]["unit"]
+        unit = qc.selectbox("Unit", FUEL_UNITS, index=FUEL_UNITS.index(native) if native in FUEL_UNITS else 0,
+                            key=f"q_stat_u_{STAT[name]}")
+        q_in = {"stationary": [{"fuel_id": STAT[name], "amount": amt, "unit": unit, "label": "Quick calc"}]}
+    elif kind == "Vehicle fuel":
+        name = qa.selectbox("Fuel", list(MOB), key="q_mob")
+        amt = qb.number_input("Amount", min_value=0.0, value=100.0, step=10.0, key="q_mob_a")
+        native = D.fuels[MOB[name]]["unit"]
+        unit = qc.selectbox("Unit", FUEL_UNITS[:6], index=FUEL_UNITS[:6].index(native) if native in FUEL_UNITS[:6] else 0,
+                            key=f"q_mob_u_{MOB[name]}")
+        q_in = {"mobile": [{"fuel_id": MOB[name], "amount": amt, "unit": unit, "label": "Quick calc"}]}
+    elif kind == "Refrigerant leak":
+        name = qa.selectbox("Gas", list(REFR), key="q_ref")
+        amt = qb.number_input("Amount leaked", min_value=0.0, value=1.0, step=0.5, key="q_ref_a")
+        unit = qc.selectbox("Unit", MASS_UNITS, key="q_ref_u")
+        q_in = {"refrigerants": [{"gas_id": REFR[name], "amount": amt, "unit": unit, "label": "Quick calc"}]}
+    else:
+        name = qa.selectbox("Grid region", list(REGION), key="q_ele")
+        amt = qb.number_input("Electricity (kWh)", min_value=0.0, value=10000.0, step=1000.0, key="q_ele_a")
+        q_in = {"electricity": [{"region_id": REGION[name], "kwh": amt, "label": "Quick calc"}]}
+    q_inv = calc.calculate_inventory(q_in, gwp_version)
+    for section, row, msg in q_inv.errors:
+        st.error(msg)
+    qlines = [l for l in q_inv.lines if l.basis != "scope2_market"]
+    if qlines and amt > 0:
+        total_kg = sum(l.co2e_kg for l in qlines)
+        m1, m2 = st.columns(2)
+        m1.metric("Result (kg CO2e)", f"{total_kg:,.1f}")
+        m2.metric("Result (tonnes CO2e)", fmt_t(total_kg / 1000))
+        st.caption(f"That is about the CO2 from burning {gasoline_gallons(total_kg):,.1f} gallons of gasoline "
+                   f"({GASOLINE_KG_PER_GAL} kg CO2 per gallon, EPA Hub 2025).")
+        with st.expander("Show me the math", expanded=True):
+            show_math(qlines[0], gwp_version)
+    elif amt == 0:
+        st.caption("Type an amount above zero to see a result.")
+
+# ----------------------------------------------------------------- Scope 1 inputs
+with tab_in1:
+    st.subheader("Fuel burned in equipment (boilers, generators, furnaces)")
+    tip("Find the amount on your fuel or gas bill. Use the unit written on the bill. Add a row with the + at the bottom of the table. "
+        "Click a cell to change it. Select a row and press Delete to remove it.")
+    st.caption("Enter each fuel on its own row. Natural gas and fuel oils also accept mmBtu, therm or GJ.")
+    df_stat = frame({"Label": "object", "Fuel": "object", "Amount": "float64", "Unit": "object"},
+                    [["EXAMPLE boiler", "Natural gas", 50000.0, "scf"]] if examples else [])
+    stat = st.data_editor(df_stat, num_rows="dynamic", key=f"stat{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium", help="Any name that helps you recognise the row."),
+        "Fuel": st.column_config.SelectboxColumn(options=list(STAT), required=True, width="large"),
+        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
+        "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS, required=True, width="small")})
+
+    st.subheader("Fuel burned in company vehicles and aircraft")
+    st.caption("CO2 only in this version. CH4 and N2O for vehicles are published per mile and are not included yet.")
+    df_mob = frame({"Label": "object", "Fuel": "object", "Amount": "float64", "Unit": "object"},
+                   [["EXAMPLE fleet", "Diesel fuel (vehicles)", 2000.0, "gallon"]] if examples else [])
+    mob = st.data_editor(df_mob, num_rows="dynamic", key=f"mob{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium"),
+        "Fuel": st.column_config.SelectboxColumn(options=list(MOB), required=True, width="large"),
+        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
+        "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS[:6], required=True, width="small")})
+
+    st.subheader("Refrigerant and SF6 leaks")
+    tip("Refrigerant is the cooling gas in air conditioners and chillers. Enter how much was added back to the machine during the year "
+        "(the technician's service report shows this). That amount is assumed to be what leaked out.")
+    st.caption("Mass balance method. Ozone-depleting refrigerants such as R-22 are outside the Kyoto basket and are not included.")
+    df_ref = frame({"Label": "object", "Gas": "object", "Amount": "float64", "Unit": "object"},
+                   [["EXAMPLE chiller top-up", "R-410A (blend: 50% HFC-32 / 50% HFC-125)", 3.0, "kg"]] if examples else [])
+    ref = st.data_editor(df_ref, num_rows="dynamic", key=f"ref{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium"),
+        "Gas": st.column_config.SelectboxColumn(options=list(REFR), required=True, width="large"),
+        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
+        "Unit": st.column_config.SelectboxColumn(options=MASS_UNITS, required=True, width="small")})
+
+# ----------------------------------------------------------------- Scope 2 inputs
+with tab_in2:
+    st.subheader("Purchased electricity")
+    tip("Use the kWh on your electricity bill and pick the grid region where the building is. The first three columns are enough. "
+        "The last four columns are optional and only change the market-based number.")
+    st.caption("Location-based uses the average grid factor for the region. For market-based, fill the optional columns: "
+               "kWh covered by qualifying certificates or contracts (counted as zero), kWh with a supplier-specific rate, and a residual mix rate for the rest.")
+    df_el = frame({"Label": "object", "Grid region": "object", "kWh": "float64",
+                   "Certificate kWh (counted as 0)": "float64", "Supplier-specific kWh": "float64",
+                   "Supplier rate (kg CO2e/MWh)": "float64", "Residual mix rate (kg CO2e/MWh)": "float64"},
+                  [["EXAMPLE head office", "eGRID ERCT - ERCOT All", 1_200_000.0, None, None, None, None]] if examples else [])
+    ele = st.data_editor(df_el, num_rows="dynamic", key=f"ele{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium"),
+        "Grid region": st.column_config.SelectboxColumn(options=list(REGION), required=True, width="large"),
+        "kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
+        "Certificate kWh (counted as 0)": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
+        "Supplier-specific kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
+        "Supplier rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
+        "Residual mix rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium")})
+
+    st.subheader("Purchased steam or heat from a network")
+    st.caption("Uses the EPA default for steam and heat (natural gas boiler at 80% efficiency). Use your supplier's factor if you have one.")
+    df_st = frame({"Label": "object", "Amount": "float64", "Unit": "object"}, [])
+    stm = st.data_editor(df_st, num_rows="dynamic", key=f"stm{k}", width="stretch", column_config={
+        "Label": st.column_config.TextColumn(width="medium"),
+        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
+        "Unit": st.column_config.SelectboxColumn(options=STEAM_UNITS, required=True, width="small")})
+
+# ----------------------------------------------------------------- calculate
+inputs = {
+    "stationary": rows_from(stat, STAT, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
+    "mobile": rows_from(mob, MOB, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
+    "refrigerants": rows_from(ref, REFR, "Gas", "gas_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
+    "electricity": rows_from(ele, REGION, "Grid region", "region_id", {
+        "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh",
+        "Supplier-specific kWh": "supplier_kwh", "Supplier rate (kg CO2e/MWh)": "supplier_rate",
+        "Residual mix rate (kg CO2e/MWh)": "residual_rate"}),
+    "steam": [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit"))}
+              for r in stm.to_dict("records")],
+}
+inv = calc.calculate_inventory(inputs, gwp_version)
+S = inv.summary
+
+# ----------------------------------------------------------------- start here
+with tab_start:
+    st.subheader("Welcome")
+    st.markdown("This tool measures the **greenhouse gases** an organisation releases, in tonnes of **CO2e**. "
+                "No experience needed. Follow the four steps, and open the glossary whenever a word is new.")
+    c1, c2, c3 = st.columns(3)
+    c1.markdown("**Scope 1: what you burn or leak**\n\nBoilers, generators, company vehicles, refrigerant leaks.")
+    c2.markdown("**Scope 2: what you buy**\n\nElectricity, steam and heat from outside suppliers.")
+    c3.markdown("**Scope 3: everything else**\n\nSupply chain and products. *Not in this tool.*")
+
+    st.markdown("#### Your four steps")
+    n1 = sum(1 for l in inv.lines if l.basis == "scope1")
+    n2 = sum(1 for l in inv.lines if l.basis == "scope2_location")
+    st.markdown(
+        f"{'✅' if n1 else '⬜'} **1. Scope 1 inputs tab:** enter fuel and refrigerant amounts ({n1} line{'s' if n1 != 1 else ''} so far)\n\n"
+        f"{'✅' if n2 else '⬜'} **2. Scope 2 inputs tab:** enter electricity, steam or heat ({n2} line{'s' if n2 != 1 else ''} so far)\n\n"
+        f"{'✅' if inv.lines else '⬜'} **3. Results tab:** read your totals and download the Excel record\n\n"
+        f"{'✅' if base_year.strip() or org.strip() else '⬜'} **4. Sidebar:** add your organisation name and base year")
+    if not inv.lines:
+        st.warning("Nothing entered yet. Tick 'Start with example data' in the sidebar to see how it works, or try the Quick calc tab.")
+    else:
+        st.success(f"So far: Scope 1 = {fmt_t(S['scope1_t'])} t CO2e, Scope 2 (location-based) = {fmt_t(S['scope2_location_t'])} t CO2e.")
+
+    st.markdown("#### What to try")
+    st.markdown("- **Quick calc:** type one number and see the answer with the math shown.\n"
+                "- **Results → Show the math:** pick any line and see every step.\n"
+                "- **What-if:** drag sliders to see how cutting fuel or buying green power changes your totals.\n"
+                "- **Standards:** see which reporting rules each result supports.")
+
+    st.markdown("#### Glossary")
+    q = st.text_input("Search a word", placeholder="for example: scope, GWP, REC", key="gloss_q")
+    shown = {t: d for t, d in GLOSSARY.items() if q.lower() in (t + " " + d).lower()}
+    if not shown:
+        st.caption("No match. Try another word.")
+    for term, desc in shown.items():
+        with st.expander(term):
+            st.write(desc)
+
+    st.markdown("#### Test yourself")
+    answers = []
+    for i, (qq, opts, right, why) in enumerate(QUIZ):
+        answers.append(st.radio(f"{i + 1}. {qq}", opts, index=None, key=f"quiz{i}"))
+    if st.button("Check my answers"):
+        if any(a is None for a in answers):
+            st.warning("Answer all four questions first.")
+        else:
+            score = sum(a == q_[2] for a, q_ in zip(answers, QUIZ))
+            (st.success if score == len(QUIZ) else st.info)(f"You got {score} out of {len(QUIZ)}.")
+            for i, (a, q_) in enumerate(zip(answers, QUIZ)):
+                st.markdown(f"{'✅' if a == q_[2] else '❌'} **{i + 1}.** {q_[3]}")
+    st.caption("A full step-by-step guide is in docs/USER_MANUAL.md in the project.")
+
+# ----------------------------------------------------------------- results
+with tab_res:
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Scope 1 (t CO2e)", fmt_t(S["scope1_t"]), help="Fuel you burn and gases that leak.")
+    c2.metric("Scope 2 location-based (t CO2e)", fmt_t(S["scope2_location_t"]), help="Electricity and heat bought, using the average grid.")
+    c3.metric("Scope 2 market-based (t CO2e)", fmt_t(S["scope2_market_t"]), help="Same energy, but using your certificates and supplier rates.")
+    if S["biogenic_co2_t"] > 0:
+        st.info(f"Biogenic CO2 reported separately, not in the totals: {fmt_t(S['biogenic_co2_t'])} t.")
+    st.caption(f"GWP values: {inv.gwp_version} (100-year). Scope 2 is shown both ways, as the GHG Protocol Scope 2 Guidance requires.")
+
+    for section, row, msg in inv.errors:
+        st.error(f"{section}, row {row}: {msg}")
+    if not inv.lines:
+        st.warning("No lines calculated yet. Add amounts in the input tabs.")
+    else:
+        sid = {t: ", ".join(s["map_id"] for s in calc.standards_for(D, [t])) for t in {l.line_type for l in inv.lines}}
+        all_bases = ["Scope 1", "Scope 2 location-based", "Scope 2 market-based"]
+        pick = st.multiselect("Show these scopes", all_bases, default=all_bases)
+        shown_lines = [l for l in inv.lines if scope_label(l.basis) in pick]
+        table = pd.DataFrame([{
+            "Scope": scope_label(l.basis), "Activity": l.activity, "Label": l.label,
+            "CO2e (t)": round(l.co2e_t, 4), "Amount": l.amount, "Unit": l.unit,
+            "Factor used": l.factor_note, "Source": l.source,
+            "Standards (see Standards tab)": sid[l.line_type], "Notes": " | ".join(l.warnings),
+        } for l in shown_lines])
+        st.dataframe(table, width="stretch", hide_index=True, column_config={
+            "CO2e (t)": st.column_config.NumberColumn(format="%.4f", width="small"),
+            "Amount": st.column_config.NumberColumn(format="%.2f", width="small"),
+            "Factor used": st.column_config.TextColumn(width="large"),
+            "Source": st.column_config.TextColumn(width="large")})
+
+        left, right = st.columns(2)
+        with left:
+            group = st.radio("Group the chart by", ["Category", "Activity", "Scope"], horizontal=True)
+            if group == "Category":
+                data = S["by_category_t"]
+            elif group == "Activity":
+                data = {}
+                for l in inv.lines:
+                    if l.basis != "scope2_market":
+                        data[l.activity] = data.get(l.activity, 0.0) + l.co2e_t
+            else:
+                data = {"Scope 1": S["scope1_t"], "Scope 2 location-based": S["scope2_location_t"],
+                        "Scope 2 market-based": S["scope2_market_t"]}
+            st.caption("Tonnes CO2e. Category and Activity charts use Scope 1 and Scope 2 location-based.")
+            st.bar_chart(pd.Series(data, name="t CO2e"), horizontal=True, color="#1f9d55")
+        with right:
+            st.markdown("**By gas (kg)**")
+            g1, g2 = S["scope1_gases_kg"], S["scope2_location_gases_kg"]
+            st.dataframe(pd.DataFrame({"Scope 1": pd.Series(g1), "Scope 2 location-based": pd.Series(g2)}).fillna(0).round(3),
+                         width="stretch")
+            total_kg = (S["scope1_t"] + S["scope2_location_t"]) * 1000
+            st.caption(f"Scope 1 + Scope 2 location-based is about the CO2 from burning {gasoline_gallons(total_kg):,.0f} gallons of gasoline "
+                       f"({GASOLINE_KG_PER_GAL} kg CO2 per gallon, EPA Hub 2025).")
+
+        st.subheader("Show the math")
+        tip("Pick any line to see exactly how its number was made: amount, factor, each gas, and the total.")
+        names = [f"{i + 1}. {scope_label(l.basis)}: {l.activity}" + (f" ({l.label})" if l.label else "") for i, l in enumerate(inv.lines)]
+        choice = st.selectbox("Choose a result line", names)
+        show_math(inv.lines[names.index(choice)], inv.gwp_version)
+
+        meta = {"org": org, "year": int(year), "base_year": base_year, "boundary": boundary}
+        xlsx = export.export_inventory_xlsx(inv, meta, inputs)
+        st.download_button("Download Excel record (inputs, factors, results, standards)", xlsx,
+                           file_name=f"GHG_inventory_{int(year)}.xlsx",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+        st.subheader("Disclosure check")
+        st.caption("What this tool gives you for the common Scope 1 and 2 disclosures, and what you still need to add. This is a prompt, not a compliance opinion.")
+        have_s2_both = S["scope2_location_t"] > 0 or S["scope2_market_t"] > 0
+        checks = [
+            ("Gross Scope 1 in tonnes CO2e (GRI 305-1, IFRS S2 29(a), ESRS E1-6)", "Done" if S["scope1_t"] > 0 else "No Scope 1 entered"),
+            ("Scope 2 location-based and market-based (GRI 305-2, Scope 2 Guidance)", "Done" if have_s2_both else "No Scope 2 entered"),
+            ("GWP source and version stated (GHG Protocol GWP table)", f"Done: {inv.gwp_version}"),
+            ("Biogenic CO2 shown separately (GHG Protocol)", "Done"),
+            ("Consolidation approach stated", f"Done: {boundary}"),
+            ("Base year stated", "Done" if base_year.strip() else "Add a base year in the sidebar"),
+            ("Emission factors and sources listed", "Done (Excel export, Sources sheet)"),
+            ("Gases included: CO2, CH4, N2O, HFCs, SF6, NF3", "Check: PFCs are not in this version"),
+            ("Assurance or verification", "Not part of this tool (see ISO 14064-3 and ISAE 3410)"),
+        ]
+        st.dataframe(pd.DataFrame(checks, columns=["Item", "Status"]), width="stretch", hide_index=True)
+
+# ----------------------------------------------------------------- what-if
+with tab_whatif:
+    st.subheader("What-if: how much could you cut?")
+    tip("Drag the sliders to test ideas. Nothing here changes your inputs or your report. Press Reset to go back to zero.")
+    WI = {"wi_stat": "Use less fuel in equipment (%)", "wi_mob": "Use less vehicle fuel (%)",
+          "wi_ref": "Leak less refrigerant (%)", "wi_ele": "Use less electricity (%)",
+          "wi_ren": "Share of electricity covered by green certificates (%)"}
+
+    def _reset():
+        for key in WI:
+            st.session_state[key] = 0
+
+    if not inv.lines:
+        st.warning("Enter some data first (or tick 'Start with example data') and come back.")
+    else:
+        sl1, sl2 = st.columns(2)
+        cut_stat = sl1.slider(WI["wi_stat"], 0, 100, 0, key="wi_stat")
+        cut_mob = sl1.slider(WI["wi_mob"], 0, 100, 0, key="wi_mob")
+        cut_ref = sl1.slider(WI["wi_ref"], 0, 100, 0, key="wi_ref")
+        cut_ele = sl2.slider(WI["wi_ele"], 0, 100, 0, key="wi_ele")
+        ren = sl2.slider(WI["wi_ren"], 0, 100, 0, key="wi_ren",
+                         help="Only changes the market-based number. Certificates count as zero in market-based Scope 2.")
+        sl2.button("Reset sliders", on_click=_reset)
+
+        w = copy.deepcopy(inputs)
+        for sec, pct in (("stationary", cut_stat), ("mobile", cut_mob), ("refrigerants", cut_ref)):
+            for r in w[sec]:
+                if r.get("amount") is not None:
+                    r["amount"] = r["amount"] * (1 - pct / 100)
+        for r in w["electricity"]:
+            if r.get("kwh") is not None:
+                r["kwh"] = r["kwh"] * (1 - cut_ele / 100)
+                old = (r.get("re_kwh") or 0.0) * (1 - cut_ele / 100)
+                r["re_kwh"] = min(r["kwh"], max(old, r["kwh"] * ren / 100)) or None
+        w_inv = calc.calculate_inventory(w, gwp_version)
+        W = w_inv.summary
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Scope 1 (t CO2e)", fmt_t(W["scope1_t"]), delta=f"{W['scope1_t'] - S['scope1_t']:,.2f}", delta_color="inverse")
+        m2.metric("Scope 2 location-based (t)", fmt_t(W["scope2_location_t"]),
+                  delta=f"{W['scope2_location_t'] - S['scope2_location_t']:,.2f}", delta_color="inverse")
+        m3.metric("Scope 2 market-based (t)", fmt_t(W["scope2_market_t"]),
+                  delta=f"{W['scope2_market_t'] - S['scope2_market_t']:,.2f}", delta_color="inverse")
+        cmp_df = pd.DataFrame({
+            "Today": [S["scope1_t"], S["scope2_location_t"], S["scope2_market_t"]],
+            "What-if": [W["scope1_t"], W["scope2_location_t"], W["scope2_market_t"]],
+        }, index=["Scope 1", "Scope 2 location", "Scope 2 market"])
+        st.bar_chart(cmp_df, horizontal=True, stack=False, color=["#0b4f6c", "#6fd08c"])
+        base = S["scope1_t"] + S["scope2_location_t"]
+        new = W["scope1_t"] + W["scope2_location_t"]
+        saved = base - new
+        if base > 0:
+            st.success(f"Scope 1 + Scope 2 location-based: {fmt_t(base)} t becomes {fmt_t(new)} t. "
+                       f"That is {fmt_t(saved)} t less ({saved / base:.1%}).")
+        st.caption("This is a simple test: it scales your amounts up or down. It does not cost the changes or predict real results.")
+
+# ----------------------------------------------------------------- standards
+with tab_std:
+    st.subheader("Standards connected to this calculator")
+    tip("A standard is a rulebook for how to measure and report emissions. Each row below says which part of this calculator it covers.")
+    st.caption("Each result line shows the IDs that apply to it. The Verification column says what has been confirmed from the source and what you should check yourself.")
+    used = {l.line_type for l in inv.lines}
+    only_used = st.checkbox("Show only standards that apply to my results", value=bool(used))
+    rows = calc.standards_for(D, used) if (only_used and used) else D.standards
+    sdf = pd.DataFrame(rows)
+    sdf["applies_to"] = sdf["applies_to"].map(plain_applies)
+    sdf = sdf[["map_id", "standard", "applies_to", "plain_language", "reference", "verification"]]
+    st.dataframe(sdf.rename(columns={
+        "map_id": "ID", "applies_to": "Applies to", "standard": "Standard", "reference": "Reference",
+        "plain_language": "In plain language", "verification": "Verification"}),
+        width="stretch", hide_index=True)
+    st.caption("Deadlines, thresholds and status of laws change often. Use your Regulation Register for current rules.")
+
+# ----------------------------------------------------------------- data and sources
+with tab_data:
+    st.subheader("Where every number comes from")
+    st.markdown("All factors are in the `data/` folder as CSV files. Each row has a source, table and URL. To update a factor, edit the CSV and run the tests.")
+    srcs = pd.DataFrame(sorted({(f["source"], f["source_table"], f["source_url"]) for f in D.fuels.values()}
+                               | {(r["source"], r["source_table"], r["source_url"]) for r in D.grid.values()}
+                               | {(p["source"], p["source_table"], p["source_url"]) for p in D.purchased.values()}
+                               | {(g["source"].split(". ")[0], "GWP table", g["source_url"]) for g in D.gwp.values()}),
+                        columns=["Source", "Table", "URL"])
+    st.dataframe(srcs, width="stretch", hide_index=True,
+                 column_config={"URL": st.column_config.LinkColumn()})
+    st.markdown("**Unit conversions**")
+    st.dataframe(pd.read_csv(calc.DATA_DIR / "unit_conversions.csv"), width="stretch", hide_index=True)
+    st.markdown("**GWP values**")
+    st.dataframe(pd.read_csv(calc.DATA_DIR / "gwp_values.csv")[["gas_id", "gas_name", "gwp_ar5", "gwp_ar6", "status", "source"]],
+                 width="stretch", hide_index=True)
+
+# ----------------------------------------------------------------- about
+with tab_about:
+    st.subheader("What this tool does not do")
+    st.markdown("""
+- **No Scope 3.** Scope 1 and Scope 2 only.
+- **Vehicle CH4 and N2O** are not included (EPA publishes them per mile).
+- **Ozone-depleting refrigerants** (CFCs, HCFCs such as R-22) and PFCs are not included.
+- **Process emissions and waste-water emissions** are not included.
+- **Canada:** grid electricity only. Canadian fuel factors are not included yet.
+- **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
+- **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
+- **What-if and equivalents** are simple illustrations, not forecasts.
+    """)
+    st.caption("Factors checked against the published sources on 27 December 2026. EPA Hub 2025 is the latest version EPA lists. eGRID2023 is the latest data year on the EPA summary page.")

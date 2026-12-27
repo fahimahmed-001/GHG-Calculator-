@@ -1,0 +1,44 @@
+"""Smoke tests for the Streamlit app (no browser needed)."""
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("streamlit.testing.v1")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+
+APP = str(Path(__file__).resolve().parents[1] / "app.py")
+
+
+def _app():
+    return AppTest.from_file(APP, default_timeout=60).run()
+
+
+def test_app_runs_with_example_data():
+    at = _app()
+    assert not at.exception
+    assert not at.error
+    totals = {m.label: m.value for m in at.metric}
+    assert totals["Scope 1 (t CO2e)"] == "29.91"
+
+
+def test_quick_calc_gasoline_100_gallons():
+    at = _app()
+    [r for r in at.radio if r.label == "What did you use?"][0].set_value("Vehicle fuel").run()
+    results = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
+    assert results == ["878.0"]  # 100 gal x 8.78 kg CO2 per gal (EPA Hub 2025)
+
+
+def test_whatif_full_certificates_zero_market_based():
+    at = _app()
+    at.slider(key="wi_ren").set_value(100).run()
+    assert not at.exception
+    market = [m.value for m in at.metric if m.label == "Scope 2 market-based (t)"]
+    assert market == ["0.0000"]
+
+
+def test_no_example_data_shows_warning_not_error():
+    at = _app()
+    box = [c for c in at.checkbox if c.label == "Start with example data"][0]
+    box.uncheck().run()
+    assert not at.exception
+    assert any("Nothing entered yet" in w.value for w in at.warning)

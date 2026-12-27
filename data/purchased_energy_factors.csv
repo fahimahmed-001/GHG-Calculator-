@@ -1,0 +1,2 @@
+factor_id,name,unit,co2_kg_per_unit,ch4_g_per_unit,n2o_g_per_unit,source,source_table,source_url,notes
+STEAM_HEAT,Purchased steam and heat (default),mmBtu,66.33,1.250,0.125,EPA GHG Emission Factors Hub 2025 (Jan 2025),Table 7,https://www.epa.gov/system/files/documents/2025-01/ghg-emission-factors-hub-2025.pdf,EPA assumes natural gas is used to make the steam or heat at 80 percent thermal efficiency. Use your supplier's factor if you have one.
