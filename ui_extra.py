@@ -306,11 +306,12 @@ def tab_report(D, inputs, inv, gwp, meta, country, cname):
         st.caption("No row has a published range. Ranges exist only for fuels that use the generic IPCC defaults (Table 2.3 and 3.2.1 CO2 limits). National factors carry no range here.")
 
     extras = {"offsets_t": offsets, "recs_mwh": recs, "plan": st.session_state.get("plan_result"),
-              "target": st.session_state.get("target_result"), "uncertainty": unc if unc["rows_with_range"] else None}
+              "target": st.session_state.get("target_result"), "uncertainty": unc if unc["rows_with_range"] else None,
+              "scope3": st.session_state.get("s3_inv_result")}
     d1, d2 = st.columns(2)
     d1.download_button("Download Word report", report.build_report(inv, inputs, meta, cname, country, extras),
                        f"GHG_report_{meta.get('year', '')}.docx",
                        "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-    d2.download_button("Download audit trail (JSON)", json.dumps(F.audit_log(inv, inputs, meta), indent=2, default=str),
+    d2.download_button("Download audit trail (JSON)", json.dumps(F.audit_log(inv, inputs, meta, st.session_state.get("s3_inv_result"), {k: st.session_state.get(k) for k in ("s3_physical", "s3_spend", "s3_user", "s3_tdloss")}), indent=2, default=str),
                        "ghg_audit_trail.json", "application/json")
     st.caption("The audit trail lists every line, factor, source link and warning, the exact inputs, and a SHA-256 hash of every factor file.")

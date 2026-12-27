@@ -49,7 +49,7 @@ def _put(ws, row, col, value, font=BASE, fmt=None, wrap=False):
     return c
 
 
-def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_dir=None) -> bytes:
+def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_dir=None, scope3=None) -> bytes:
     d = calc.load_data(data_dir)
     wb = Workbook()
 
@@ -179,6 +179,28 @@ def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_di
         _put(wso, i, 1, src, wrap=True)
         _put(wso, i, 2, url)
 
+    # ---- Scope 3 ----
+    if scope3 is not None and scope3.lines:
+        import scope3 as _s3
+        w3 = wb.create_sheet("Scope 3 lines")
+        _header(w3, 1, ["Category", "Category name", "Method", "Activity", "Label", "Amount", "Unit", "CO2e (kg)", "CO2e (t)", "Data quality (1 best, 5 weakest)",
+                        "Factor used", "Source", "Source URL", "Notes and warnings"], [9, 30, 18, 40, 22, 14, 16, 14, 12, 14, 60, 55, 55, 60])
+        for i, l in enumerate(scope3.lines, start=2):
+            for j, v in enumerate([l.category, l.category_name, l.method, l.activity, l.label, l.amount, l.unit, l.co2e_kg, None, l.dq, l.factor_note,
+                                   l.source, l.source_url, " | ".join(l.warnings)], start=1):
+                _put(w3, i, j, v, fmt="#,##0.00" if j in (6, 8) else None, wrap=j in (11, 12, 14))
+            _put(w3, i, 9, f"=H{i}/1000", fmt="#,##0.000")
+        w3.freeze_panes = "A2"
+        wc = wb.create_sheet("Scope 3 coverage")
+        _header(wc, 1, ["Category", "Name", "Status", "Lines", "CO2e (t)", "Relevance reasons", "Reason excluded"], [9, 40, 24, 8, 12, 40, 60])
+        for i, (c, v) in enumerate(scope3.summary["coverage"].items(), start=2):
+            for j, x in enumerate([c, _s3.load_s3().categories[c]["name"], v["status"], v["lines"], v["t"], ", ".join(v["criteria"]),
+                                   v["reason"] if v["status"] == "excluded" else ""], start=1):
+                _put(wc, i, j, x, fmt="#,##0.000" if j == 5 else None, wrap=j in (6, 7))
+        n3 = len(scope3.summary["coverage"]) + 3
+        _put(wc, n3, 1, "Scope 3 total (t CO2e)", BOLD)
+        _put(wc, n3, 5, f"=SUM('Scope 3 lines'!I2:I{len(scope3.lines) + 1})", BOLD, fmt="#,##0.000")
+
     # ---- Notes ----
     wn = wb.create_sheet("Notes")
     wn.column_dimensions["A"].width = 120
@@ -188,7 +210,8 @@ def export_inventory_xlsx(inv: calc.Inventory, meta: dict, inputs: dict, data_di
         "Biogenic CO2 (from biofuels or wood) is shown separately and is not in the totals. CH4 and N2O from those fuels are in Scope 1.",
         "Emission factors come from the files in the project's data folder. Each row names its source, table and URL.",
         "This workbook is a calculation record. It is not assured or verified and does not by itself show compliance with any rule.",
-        "Not included in this version: Scope 3, vehicle CH4 and N2O (published per mile), ozone-depleting refrigerants, process emissions, and Canadian fuel factors.",
+        "Scope 3 lines and coverage are on their own sheets when you have entered any. Scope 3 is not added to Scope 1 or 2.",
+        "Not included in this version: process emissions and hourly or monthly grid factors.",
         "Check the factor year and the source before you publish a number. Factors are updated every year.",
     ]
     for i, t in enumerate(notes, start=1):

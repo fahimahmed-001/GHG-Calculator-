@@ -183,3 +183,37 @@ def hero_variant(hero: str, night: bool) -> str:
                                                    (600, 60, 1.3), (700, 30, 1.7), (900, 40, 1.4), (1010, 100, 1.2), (1170, 150, 1.5),
                                                    (330, 130, 1.2), (560, 120, 1.4)]))
     return h.replace('<path d="M0 215 Q220', stars + '<path d="M0 215 Q220', 1)
+
+
+def sankey_svg(items, total_label="Scope 3") -> str:
+    """Flow picture: one block on the left splits into one band per category on the right.
+    items: list of (label, value) with value > 0, already sorted. Drawn as SVG with simple curves."""
+    from html import escape
+    items = [(str(a), float(b)) for a, b in items if b and b > 0]
+    if not items:
+        return ""
+    total = sum(v for _, v in items)
+    W, H, pad, gap = 760, max(260, 34 * len(items) + 40), 20, 8
+    inner = H - 2 * pad - gap * (len(items) - 1)
+    colors = ["#1f9d55", "#2fb36b", "#46c37d", "#0f7a45", "#5fd08f", "#14804a", "#7bdba2", "#0b6a3b", "#8fe3b0", "#198a52"]
+    x0, x1, bw = 150, 560, 16
+    parts = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Scope 3 flow by category" xmlns="http://www.w3.org/2000/svg">']
+    left_h = H - 2 * pad
+    y_left, y_right = pad, pad
+    parts.append(f'<rect x="{x0 - bw}" y="{pad}" width="{bw}" height="{left_h}" rx="3" fill="#0b4a2d"/>')
+    parts.append(f'<text x="{x0 - bw - 8}" y="{H / 2}" text-anchor="end" font-size="13" fill="#0b4a2d" font-weight="600">{escape(total_label)}</text>')
+    for i, (lab, v) in enumerate(items):
+        hl = left_h * v / total
+        hr = inner * v / total
+        c = colors[i % len(colors)]
+        a, b = y_left, y_right
+        mx = (x0 + x1) / 2
+        d = (f"M{x0},{a:.1f} C{mx},{a:.1f} {mx},{b:.1f} {x1},{b:.1f} L{x1},{b + hr:.1f} "
+             f"C{mx},{b + hr:.1f} {mx},{a + hl:.1f} {x0},{a + hl:.1f} Z")
+        parts.append(f'<path d="{d}" fill="{c}" opacity="0.55"/>')
+        parts.append(f'<rect x="{x1}" y="{b:.1f}" width="{bw}" height="{max(hr, 1):.1f}" fill="{c}"/>')
+        parts.append(f'<text x="{x1 + bw + 8}" y="{b + hr / 2 + 4:.1f}" font-size="12" fill="#1b2a22">{escape(lab)} ({v / total:.0%})</text>')
+        y_left += hl
+        y_right += hr + gap
+    parts.append("</svg>")
+    return "".join(parts)

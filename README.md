@@ -106,10 +106,15 @@ Data files:
 | `gwp_values.csv` | GWP values for AR5 and AR6, refrigerants and blends |
 | `unit_conversions.csv` | Unit conversions with sources |
 | `standards_map.csv` | Standards, references, plain meanings, verification notes |
+| `scope3_factors.csv` | Scope 3 average-data factors (EPA Hub, UK DESNZ) |
+| `scope3_spend_factors.csv` | USEEIO v1.4 spend-based factors per 2024 US dollar |
+| `scope3_categories.csv` | The 15 Scope 3 categories in plain words |
+| `price_index.csv` | US CPI-U annual averages (BLS) to move spend to 2024 dollars |
+| `grid_loss_rates.csv` | Electricity transmission and distribution losses by country (World Bank) |
 
 ## What it does not do
 
-- **No Scope 3.** This version is Scope 1 and Scope 2 only.
+- **Scope 3 is partial and free-data only.** Categories 3, 4, 5, 6, 7, 9 and 12 use published average factors (US EPA Hub 2025 Tables 8 to 10, UK DESNZ 2026, World Bank grid-loss rates). Categories 1 and 2 use US supply-chain spend factors (USEEIO v1.4, 2024 dollars). Categories 8, 10, 11, 13, 14 and 15 need your own factor and its source. UK factors are used abroad only as a stand-in. No paid database (such as ecoinvent) is used. Spend in 2025 or later is refused until a price index for that year is loaded. No numeric Scope 3 uncertainty range is shown because the free sources publish none.
 - **Vehicle CH4 and N2O** are calculated from miles driven (EPA Hub 2025, Table 3). The table covers gasoline vehicles, model years 2015 to 2022. Diesel and alternative-fuel vehicles need your own factors (Hub Table 4 is not loaded). Check a few values against the EPA PDF before you rely on them.
 - **Ozone-depleting refrigerants** (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are not added to Scope 1. **PFC leaks** entered as a mass count in Scope 1. PFCs from industrial processes are not included.
 - **Process emissions** and waste-water emissions are not included.
@@ -121,7 +126,7 @@ Data files:
 
 ## Roadmap
 
-1. Scope 3 (15 categories) with spend-based and average-data methods
+1. Scope 3 later steps: supplier data requests, product carbon footprints, more country-specific freight and waste factors
 2. Vehicle CH4 and N2O by distance
 3. Consumption-based Canadian grid factors
 4. UK and EU factors

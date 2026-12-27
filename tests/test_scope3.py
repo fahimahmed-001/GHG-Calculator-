@@ -138,3 +138,93 @@ def test_scope3_screens_render_and_add_a_line():
     [b for b in at.button if b.key == "s3_trv_add"][0].click().run()
     assert not at.exception
     assert len(at.session_state["s3_physical"]) == 1
+
+
+def test_purchases_screen_adds_spend_and_supplier_lines():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    [b for b in at.button if b.key == "sub_s3_buy"][0].click().run()
+    [n for n in at.number_input if n.key == "s3_buy_amt"][0].set_value(5000).run()
+    [b for b in at.button if b.key == "s3_buy_add"][0].click().run()
+    assert not at.exception and len(at.session_state["s3_spend"]) == 1
+    [n for n in at.number_input if n.key == "s3_sup_a"][0].set_value(10).run()
+    [t for t in at.text_input if t.key == "s3_sup_src"][0].set_value("Supplier EPD 2026").run()
+    [b for b in at.button if b.key == "s3_sup_add"][0].click().run()
+    assert not at.exception and at.session_state["s3_user"][0]["method"] == "supplier-specific"
+
+
+def test_other_categories_helper_and_unsourced_line_is_blocked():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    [b for b in at.button if b.key == "sub_s3_oth"][0].click().run()
+    assert not at.exception
+    [n for n in at.number_input if n.key == "s3_oth_hk"][0].set_value(2.0).run()
+    [b for b in at.button if b.key == "s3_oth_hb"][0].click().run()
+    assert at.session_state["s3_oth_fac"] > 0 and "grid factor" in at.session_state["s3_oth_src"]
+    [n for n in at.number_input if n.key == "s3_oth_a"][0].set_value(100).run()
+    add = [b for b in at.button if b.key == "s3_oth_add"][0]
+    assert add.disabled is False
+    add.click().run()
+    assert not at.exception and at.session_state["s3_user"][0]["category"] == 8
+    inv = S.calculate_scope3({"user": at.session_state["s3_user"]})
+    assert len(inv.lines) == 1 and inv.lines[0].method == "user-data"
+
+
+def _example_inputs():
+    return {
+        "physical": [{"category": 6, "factor_id": "EPA-T10-10-C6", "amount": 12000, "unit": "mile"},
+                     {"category": 4, "factor_id": "EPA-T8-04-C4", "amount": 400, "unit": "short ton", "amount2": 600, "unit2": "mile"}],
+        "spend": [{"category": 1, "naics": "331110", "amount": 250000, "year": 2023, "label": "steel"}],
+        "tdloss": [{"country_code": "US", "region_id": "US-ERCT", "kwh": 800000}],
+    }
+
+
+def test_standards_rows_for_scope3_exist_with_checks():
+    rows = [r for r in D.standards if "scope3" in r["applies_to"].split(";")]
+    assert len(rows) >= 9
+    for r in rows:
+        assert r["standard"] and r["verification"], r["map_id"]
+    sb = next(r for r in rows if "SB 253" in r["standard"])
+    assert "Ninth Circuit" in sb["plain_language"] and "9 November 2026" in sb["plain_language"]
+
+
+def test_word_excel_and_audit_include_scope3():
+    import io
+    import export
+    import features as F
+    import report
+    from docx import Document
+    from openpyxl import load_workbook
+    s3inv = S.calculate_scope3(_example_inputs(), "AR6", screening={8: {"excluded": True, "reason": "No leased assets"}})
+    assert not s3inv.errors and s3inv.summary["total_t"] > 0
+    base = calc.calculate_inventory({"stationary": [{"label": "boiler", "fuel_id": "STAT_NG", "amount": 100, "unit": "mmBtu"}]} if "STAT_NG" in D.fuels else {}, "AR6")
+    meta = {"org": "T", "year": 2025, "base_year": 2020, "boundary": "operational control"}
+    doc = Document(io.BytesIO(report.build_report(base, {}, meta, "United States", "US", {"scope3": s3inv})))
+    text = "\n".join(p.text for p in doc.paragraphs)
+    assert "Scope 3: value chain emissions" in text and "separately" in text
+    assert any("No leased assets" in c.text for t in doc.tables for r in t.rows for c in r.cells)
+    wb = load_workbook(io.BytesIO(export.export_inventory_xlsx(base, meta, {}, scope3=s3inv)))
+    assert "Scope 3 lines" in wb.sheetnames and "Scope 3 coverage" in wb.sheetnames
+    assert wb["Scope 3 lines"].max_row == len(s3inv.lines) + 1
+    log = F.audit_log(base, {}, meta, s3inv, {"s3_physical": []})
+    assert log["scope3"]["total_t"] == pytest.approx(s3inv.summary["total_t"]) and len(log["scope3"]["lines"]) == len(s3inv.lines)
+    assert any(f["file"] == "scope3_factors.csv" for f in log["data_files"])
+
+
+def test_results_screen_with_example_data_and_sankey():
+    import polish
+    svg = polish.sankey_svg([("a <b>", 3.0), ("c", 1.0), ("zero", 0.0)])
+    assert svg.startswith("<svg") and "&lt;b&gt;" in svg and "zero" not in svg
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    [b for b in at.button if b.key == "sub_s3_res"][0].click().run()
+    [b for b in at.button if b.key == "s3_ex_btn"][0].click().run()
+    assert not at.exception
+    assert any("Scope 3 total" in m.label for m in at.metric)
+    inv = at.session_state["s3_inv_result"]
+    assert inv.lines and not inv.errors, inv.errors
+    cov = inv.summary["coverage"]
+    assert cov[13]["status"] == "excluded" and cov[6]["status"] == "calculated"

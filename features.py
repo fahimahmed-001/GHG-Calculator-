@@ -395,8 +395,8 @@ def data_fingerprint() -> list[dict]:
     return out
 
 
-def audit_log(inv: calc.Inventory, inputs: dict, meta: dict) -> dict:
-    return {
+def audit_log(inv: calc.Inventory, inputs: dict, meta: dict, scope3=None, scope3_inputs=None) -> dict:
+    out = {
         "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "gwp_version": inv.gwp_version, "meta": meta, "country": inputs.get("country"),
         "data_files": data_fingerprint(),
@@ -407,3 +407,11 @@ def audit_log(inv: calc.Inventory, inputs: dict, meta: dict) -> dict:
         "errors": [{"section": s, "row": r, "message": m} for s, r, m in inv.errors],
         "inputs": inputs,
     }
+    if scope3 is not None and scope3.lines:
+        out["scope3"] = {
+            "total_t": scope3.summary["total_t"], "coverage": {str(k): v for k, v in scope3.summary["coverage"].items()},
+            "lines": [{"category": l.category, "method": l.method, "activity": l.activity, "label": l.label, "amount": l.amount, "unit": l.unit,
+                       "co2e_kg": l.co2e_kg, "data_quality": l.dq, "factor_id": l.factor_id, "factor": l.factor_note, "source": l.source,
+                       "source_url": l.source_url, "warnings": l.warnings} for l in scope3.lines],
+            "errors": [{"section": s, "row": r, "message": m} for s, r, m in scope3.errors], "inputs": scope3_inputs}
+    return out

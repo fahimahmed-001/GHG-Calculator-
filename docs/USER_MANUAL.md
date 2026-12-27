@@ -163,7 +163,7 @@ Use **Quick calc**. Keep AR6 selected.
 
 - This tool is **not checked by an independent auditor**. Do not present the numbers as official without a proper review.
 - Results are only as good as the **bills and records** you type in.
-- It covers **Scope 1 and Scope 2 only**. No Scope 3.
+- Scope 1 and Scope 2 are the core. **Scope 3 is partial**: travel, freight, waste, fuel upstream, purchases by spend, and your own factors for the rest. Open the **Scope 3** step, start with **1. Screen**, and read the notes on each screen. Spend-based results are rough.
 - Vehicle methane (CH4) and nitrous oxide (N2O) are worked out from **miles driven**, not gallons. Enter the fuel in the vehicle fuel table (for the CO2) and the miles in the **Vehicle miles** table (for CH4 and N2O). Table factors cover gasoline vehicles, model years 2015 to 2022. For diesel or other vehicles, type your own factors.
 - Old refrigerants that harm the ozone layer (CFCs and HCFCs such as R-22) can be entered. They are shown on their own line and are **not** added to Scope 1.
 - Leaks of PFC gases count in Scope 1. PFCs made by industrial processes are not included.

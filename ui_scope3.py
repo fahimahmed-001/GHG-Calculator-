@@ -103,7 +103,7 @@ def panel_screen(s3: S3.S3Data) -> None:
     st.session_state["s3_screen_df"] = edited
     for p in S3.check_screening(screening_from_state()):
         st.warning(p)
-    st.caption("Criteria follow the GHG Protocol Scope 3 Standard, chapter 6 (size, influence, risk, stakeholders, outsourcing). "
+    st.caption("Criteria follow the GHG Protocol Scope 3 Standard (size, influence, risk, stakeholders, outsourcing). "
                "Whether an exclusion is acceptable is a judgement for you and your assurance provider.")
 
 
@@ -194,3 +194,255 @@ def panel_energy(s3: S3.S3Data, D: calc.Data, inv, gwp_version: str) -> None:
                                                    for r in df.to_dict("records") if r.get("country_code")]
     _rows_editor("physical", [3], PHYS_COLS, "s3_eng_ed", disabled=["category", "factor_id"])
     _show_lines(inv, [3])
+
+
+# ------------------------------------------------------------------ Phase 2: purchases (Cats 1 and 2)
+SPEND_COLS = {"category": st.column_config.NumberColumn("Cat", width="small"), "naics": st.column_config.TextColumn("NAICS code"),
+              "label": "Label", "amount": st.column_config.NumberColumn("Spend", min_value=0.0),
+              "year": st.column_config.NumberColumn("Year of purchase", step=1, format="%d"), "currency": "Currency",
+              "usd_per_unit": st.column_config.NumberColumn("USD per 1 unit of currency", min_value=0.0),
+              "dq": st.column_config.NumberColumn("Data quality (1 to 5)", min_value=1, max_value=5, step=1)}
+USER_COLS = {"category": st.column_config.NumberColumn("Cat", width="small"), "label": "Label", "activity": "What it is",
+             "amount": st.column_config.NumberColumn("Amount", min_value=0.0), "unit": "Unit",
+             "kg_co2e_per_unit": st.column_config.NumberColumn("kg CO2e per unit", min_value=0.0, format="%.6g"),
+             "source_note": st.column_config.TextColumn("Where the factor comes from", width="large"),
+             "method": st.column_config.SelectboxColumn("Method", options=["supplier-specific", "user-data"]),
+             "dq": st.column_config.NumberColumn("Data quality (1 to 5)", min_value=1, max_value=5, step=1)}
+
+
+def _user_form(key: str, cats: dict, default_method: str, intro: str) -> None:
+    c1, c2 = st.columns([1, 2])
+    cat = c1.selectbox("Category", list(cats), format_func=lambda c: f"{c}. {cats[c]}", key=f"{key}_cat") if len(cats) > 1 else list(cats)[0]
+    act = c2.text_input("What is it?", key=f"{key}_act", placeholder="for example: steel from Supplier X, or: 2026 sold laptops, use phase")
+    a, b, c = st.columns(3)
+    amount = a.number_input("Amount", min_value=0.0, value=0.0, step=1.0, key=f"{key}_a")
+    unit = b.text_input("Unit", key=f"{key}_u", placeholder="kg, unit, kWh, m2, tCO2e ...")
+    fac = c.number_input("kg CO2e per unit", min_value=0.0, value=0.0, step=0.1, format="%.6g", key=f"{key}_fac")
+    src = st.text_input("Where does your factor come from? (required)", key=f"{key}_src", placeholder="supplier report, EPD, LCA study, your own calculation")
+    method = default_method
+    if default_method == "supplier-specific":
+        method = "supplier-specific"
+    st.caption(intro)
+    if st.button("Add this line", icon=":material/add:", key=f"{key}_add", disabled=(amount <= 0 or not src.strip())):
+        st.session_state[STATE_KEYS["user"]].append({"category": int(cat), "label": act, "activity": act, "amount": amount, "unit": unit,
+                                                     "kg_co2e_per_unit": fac, "source_note": src.strip(), "method": method, "dq": None})
+        _bump()
+        st.rerun()
+
+
+def panel_purchases(s3: S3.S3Data, inv, gwp_version: str) -> None:
+    st.subheader("Purchases and capital goods (Categories 1 and 2)")
+    st.write("What you bought: goods, services and equipment. The quick way is spend-based: money spent times a factor per dollar for that kind of industry. "
+             "If a supplier gives you a footprint per unit, use that instead; it is better.")
+    tab_a, tab_b = st.tabs(["I know what I spent", "I have supplier data"])
+    with tab_a:
+        c1, c2 = st.columns([1, 2])
+        cat = c1.selectbox("Category", [1, 2], format_func=lambda c: f"{c}. {s3.categories[c]['name']}", key="s3_buy_cat")
+        text = c2.text_input("Search the industry list", key="s3_buy_q", placeholder="for example: steel, software, paper, trucking, hotels")
+        hits = S3.spend_search(s3, text, 60)
+        if not hits:
+            st.info("Nothing matches. Try another word.")
+        else:
+            code = st.selectbox("Industry (US NAICS 2017)", [h["naics_2017"] for h in hits],
+                                format_func=lambda k: f"{k}  {s3.spend[str(k)]['title']}  ({s3.spend[str(k)]['kg_co2e_per_usd_with_margins']:g} kg CO2e per USD)", key="s3_buy_naics")
+            a, b, c, d = st.columns(4)
+            amount = a.number_input("Amount spent", min_value=0.0, value=0.0, step=1000.0, key="s3_buy_amt")
+            year = b.selectbox("Year you paid", sorted(s3.cpi, reverse=True), key="s3_buy_year")
+            cur = c.text_input("Currency", value="USD", max_chars=3, key="s3_buy_cur")
+            rate = d.number_input("USD per 1 unit of currency", min_value=0.0, value=1.0, step=0.01, key="s3_buy_rate", disabled=cur.strip().upper() in ("USD", ""))
+            lab = st.text_input("Label (optional)", key="s3_buy_lab")
+            st.caption("The factor is per 2024 US dollar. Your spend is moved to 2024 prices with the US consumer price index (BLS), so use the exchange rate of the year you paid. "
+                       "Spend in 2025 or later is not supported until a price index for that year is loaded; enter it in 2024 dollars instead.")
+            if st.button("Add this line", icon=":material/add:", key="s3_buy_add", disabled=amount <= 0):
+                st.session_state[STATE_KEYS["spend"]].append({"category": int(cat), "naics": str(code), "label": lab, "amount": amount, "year": int(year),
+                                                              "currency": cur.strip().upper() or "USD", "usd_per_unit": None if cur.strip().upper() in ("USD", "") else rate, "dq": None})
+                _bump()
+                st.rerun()
+        _rows_editor("spend", [1, 2], SPEND_COLS, "s3_buy_ed", disabled=["category", "naics"])
+    with tab_b:
+        _user_form("s3_sup", {1: s3.categories[1]["name"], 2: s3.categories[2]["name"]}, "supplier-specific",
+                   "Supplier-specific data scores better (2) than spend-based (4). Keep the supplier's report so an auditor can see it.")
+        _rows_editor("user", [1, 2], USER_COLS, "s3_sup_ed", disabled=["category"])
+    _show_lines(inv, [1, 2])
+
+
+# ------------------------------------------------------------------ Phase 3: other categories (8, 10 to 15)
+OTHER_CATS = (8, 10, 11, 12, 13, 14, 15)
+GUIDE = {
+    8: ("Energy used in assets you lease from others and that are not in your Scope 1 or 2.",
+        "Leased floor area or asset energy use x your factor (kg CO2e per kWh, per m2, or per hour).",
+        "Landlord utility bills, floor area, hours of use."),
+    10: ("Your customers process your intermediate products further.",
+         "Tonnes sold x processing energy per tonne x grid or fuel factor.",
+         "Quantity sold by product, customer processing energy or emissions per unit."),
+    11: ("Customers use your products. Direct use-phase (fuel or gas burned, leaks) is required if relevant; indirect (electricity-using products) is optional.",
+         "Units sold x lifetime uses x energy or fuel per use x factor of that energy.",
+         "Units sold, product lifetime, energy per use, where the product is used."),
+    12: ("What happens to your products and packaging when they are thrown away. For standard materials use the Waste screen (Category 12 factors are there). Use this form for anything else.",
+         "Mass sold by material x share going to each treatment route x waste factor.",
+         "Mass of products and packaging sold, treatment route shares."),
+    13: ("Assets you own and lease to others, and that are not in your Scope 1 or 2.",
+         "Tenant energy use or floor area x your factor.",
+         "Tenant energy data, floor area, lease terms."),
+    14: ("Operations of franchises that are not already in your Scope 1 or 2.",
+         "Franchise energy and fuel use x factors, or franchise count x average per franchise.",
+         "Franchisee utility data, number of franchises."),
+    15: ("Emissions of companies and projects you invest in or lend to. Mostly for banks, funds and large investors.",
+         "Investee emissions x your share of ownership or financing. For a ready-made total use amount = tonnes CO2e and factor = 1000.",
+         "Investee Scope 1 and 2 (and 3) emissions, your share of equity or debt."),
+}
+
+
+def _fill_helper_cb(rid: str, kwh_key: str, D: calc.Data, gwp: str, key: str) -> None:
+    kwh = float(st.session_state.get(kwh_key, 0) or 0)
+    one = calc.calc_electricity_location(D, rid, 1.0, gwp)
+    st.session_state[f"{key}_fac"] = round(one.co2e_kg * kwh, 6)
+    st.session_state[f"{key}_src"] = f"{kwh:g} kWh per unit x grid factor for {one.activity}: {one.source}"
+
+
+def panel_other(s3: S3.S3Data, D: calc.Data, inv, gwp_version: str) -> None:
+    st.subheader("Other categories (8, 10 to 15)")
+    st.write("These categories have no free default factors that fit everyone, so the app asks for your own factor and its source and does the rest. "
+             "A blank or unsourced factor is refused. If a category does not apply to you, say so in **Screen** and write the reason.")
+    cat = st.selectbox("Category", list(OTHER_CATS), format_func=lambda c: f"{c}. {s3.categories[c]['name']}", key="s3_oth_catpick")
+    what, formula, data = GUIDE[cat]
+    st.markdown(f"**What it is:** {what}\n\n**Formula:** {formula}\n\n**Data to collect:** {data}")
+    with st.expander("Helper: turn electricity use per unit into a factor using this app's grid data"):
+        ccs = sorted({g["country"] for g in D.grid.values()})
+        names = {c: D.countries[c]["country_name"] for c in ccs if c in D.countries}
+        cc = st.selectbox("Country", list(names), format_func=lambda c: names[c], key="s3_oth_hc") if False else st.selectbox(
+            "Use-location country", list(names), format_func=lambda c: names[c], index=list(names).index("US") if "US" in names else 0, key="s3_oth_hc")
+        regs = {g["region_name"]: k for k, g in D.grid.items() if g["country"] == cc}
+        rn = st.selectbox("Grid region", list(regs), key="s3_oth_hr")
+        st.number_input("kWh used per unit", min_value=0.0, value=0.0, step=0.1, key="s3_oth_hk")
+        st.button("Put this in the factor box", key="s3_oth_hb", on_click=_fill_helper_cb, args=(regs[rn], "s3_oth_hk", D, gwp_version, "s3_oth"))
+    _user_form("s3_oth", {cat: s3.categories[cat]["name"]}, "user-data", "These lines get a default data-quality score of 3. Change it in the table if your data is better or worse.")
+    _rows_editor("user", list(OTHER_CATS), USER_COLS, "s3_oth_ed", disabled=["category"])
+    _show_lines(inv, list(OTHER_CATS))
+
+
+# ------------------------------------------------------------------ Phase 4: results
+def load_example() -> None:
+    """Example activity so a reviewer can see every screen. Activity numbers are invented; factors are the real loaded ones."""
+    s3 = S3.load_s3()
+
+    def fid(cat, group_part, name_part):
+        for f in s3.factors.values():
+            if str(f["category"]) == str(cat) and group_part in f["group"] and name_part.lower() in f["name"].lower():
+                return f["factor_id"]
+        raise KeyError((cat, name_part))
+
+    steel = next((k for k, r in s3.spend.items() if "iron and steel mills" in r["title"].lower()), None) or next(iter(s3.spend))
+    office = next((k for k, r in s3.spend.items() if "software" in r["title"].lower()), next(iter(s3.spend)))
+    st.session_state[STATE_KEYS["physical"]] = [
+        {"category": 6, "factor_id": "EPA-T10-10-C6", "label": "Short flights", "amount": 12000.0, "unit": "mile", "amount2": None, "unit2": None, "dq": None},
+        {"category": 6, "factor_id": "EPA-T10-11-C6", "label": "Medium flights", "amount": 40000.0, "unit": "mile", "amount2": None, "unit2": None, "dq": None},
+        {"category": 6, "factor_id": fid(6, "Hotel", "UK"), "label": "Hotel nights (UK)", "amount": 120.0, "unit": "night", "amount2": None, "unit2": None, "dq": None},
+        {"category": 7, "factor_id": "EPA-T10-09-C7", "label": "Bus commuters", "amount": 90000.0, "unit": "mile", "amount2": None, "unit2": None, "dq": None},
+        {"category": 4, "factor_id": "EPA-T8-04-C4", "label": "Inbound goods by truck", "amount": 400.0, "unit": "short ton", "amount2": 600.0, "unit2": "mile", "dq": None},
+        {"category": 5, "factor_id": fid(5, "EPA WARM", "Mixed MSW - Landfilled"), "label": "General waste", "amount": 35.0, "unit": "short ton", "amount2": None, "unit2": None, "dq": None},
+        {"category": 5, "factor_id": fid(5, "EPA WARM", "Mixed Paper (general) - Recycled"), "label": "Paper", "amount": 12.0, "unit": "short ton", "amount2": None, "unit2": None, "dq": None},
+    ]
+    st.session_state[STATE_KEYS["spend"]] = [
+        {"category": 1, "naics": steel, "label": "Steel purchases", "amount": 250000.0, "year": 2023, "currency": "USD", "usd_per_unit": None, "dq": None},
+        {"category": 1, "naics": office, "label": "Software", "amount": 60000.0, "year": 2024, "currency": "USD", "usd_per_unit": None, "dq": None},
+    ]
+    st.session_state[STATE_KEYS["user"]] = []
+    st.session_state[STATE_KEYS["tdloss"]] = [{"country_code": "US", "region_id": "US-ERCT", "kwh": 800000.0, "label": "T&D losses", "dq": None}]
+    st.session_state["s3_edit_n"] += 1
+    base = pd.DataFrame([{"Cat": c, "Name": r["name"], "Relevant": c in (1, 3, 4, 5, 6, 7), "Size": c in (1, 4), "Influence": False,
+                          "Risk": False, "Stakeholders": c in (6, 7), "Outsourced": c == 4, "Exclude": c in (13, 15),
+                          "Reason if excluded": "We own no leased-out assets" if c == 13 else ("We make no investments" if c == 15 else "")}
+                         for c, r in s3.categories.items()])
+    st.session_state["s3_screen_df"] = base
+    st.session_state.pop("s3_screen_editor", None)
+
+
+def _scope_table(S: dict, s3_t: float) -> pd.DataFrame:
+    return pd.DataFrame([
+        {"Scope": "Scope 1", "t CO2e": S["scope1_t"]},
+        {"Scope": "Scope 2, location-based", "t CO2e": S["scope2_location_t"]},
+        {"Scope": "Scope 2, market-based", "t CO2e": S["scope2_market_t"]},
+        {"Scope": "Scope 3", "t CO2e": s3_t}])
+
+
+def panel_results(s3: S3.S3Data, D: calc.Data, inv, S: dict, gwp_version: str, country: str, load_cb) -> None:
+    import altair as alt
+    import polish
+    st.subheader("Scope 3 results")
+    sm = inv.summary
+    if not inv.lines:
+        st.markdown(polish.empty_state_html("No Scope 3 numbers yet", "Add lines on the Scope 3 screens, or load example activity to see how this page works."), unsafe_allow_html=True)
+        st.button("Load example Scope 3 activity", icon=":material/science:", key="s3_ex_btn", on_click=load_cb)
+        for sec, i, msg in inv.errors:
+            st.warning(f"{sec} row {i}: {msg}")
+        return
+    cov = sm["coverage"]
+    done = sum(1 for c in cov.values() if c["status"] == "calculated")
+    up = sum(sm["by_category_t"][c] for c in s3.categories if s3.categories[c]["stream"] == "upstream")
+    down = sm["total_t"] - up
+    a, b, c, d = st.columns(4)
+    a.metric("Scope 3 total (t CO2e)", f"{sm['total_t']:,.1f}")
+    b.metric("Upstream / downstream (t)", f"{up:,.0f} / {down:,.0f}")
+    c.metric("Categories calculated", f"{done} of 15")
+    d.metric("Average data quality", f"{sm['dq_weighted']:.1f} of 5" if sm["dq_weighted"] else "n/a", help="1 is best, 5 is weakest. Weighted by emissions.")
+    st.markdown("**All scopes together** (reported separately, as the GHG Protocol asks)")
+    sc = _scope_table(S, sm["total_t"])
+    st.dataframe(sc.assign(**{"t CO2e": sc["t CO2e"].map(lambda v: f"{v:,.2f}")}), hide_index=True, width="stretch")
+
+    st.markdown("**Where it comes from**")
+    rows = [(f"{c}. {s3.categories[c]['name']}", t) for c, t in sorted(sm["by_category_t"].items(), key=lambda kv: -kv[1]) if t > 0]
+    st.markdown(polish.sankey_svg(rows), unsafe_allow_html=True)
+    cdf = pd.DataFrame([{"Category": f"{c}. {s3.categories[c]['name']}", "t CO2e": t, "Side": s3.categories[c]["stream"].title()}
+                        for c, t in sm["by_category_t"].items() if t > 0])
+    ch = alt.Chart(cdf).mark_bar().encode(x=alt.X("t CO2e:Q"), y=alt.Y("Category:N", sort="-x", title=None),
+                                          color=alt.Color("Side:N", scale=alt.Scale(domain=["Upstream", "Downstream"], range=["#1f9d55", "#0b4a2d"])),
+                                          tooltip=["Category", alt.Tooltip("t CO2e:Q", format=",.2f"), "Side"]).properties(height=max(120, 34 * len(cdf)))
+    st.altair_chart(ch, width="stretch")
+
+    st.markdown("**Biggest lines (hotspots)**")
+    top = sorted(inv.lines, key=lambda l: -l.co2e_kg)[:10]
+    st.dataframe(pd.DataFrame([{"Cat": l.category, "Line": l.label or l.activity, "Method": l.method, "t CO2e": round(l.co2e_t, 3),
+                                "Share": f"{l.co2e_kg / (sm['total_t'] * 1000):.0%}" if sm["total_t"] else "", "Data quality": l.dq} for l in top]),
+                 hide_index=True, width="stretch")
+
+    st.markdown("**How good is the data?**")
+    q1, q2 = st.columns(2)
+    mdf = pd.DataFrame([{"Method": m, "t CO2e": t} for m, t in sm["by_method_t"].items() if t > 0])
+    q1.altair_chart(alt.Chart(mdf).mark_bar(color="#1f9d55").encode(x="t CO2e:Q", y=alt.Y("Method:N", sort="-x", title=None),
+                                                                      tooltip=["Method", alt.Tooltip("t CO2e:Q", format=",.2f")]).properties(height=120), width="stretch")
+    dq_t = {k: 0.0 for k in range(1, 6)}
+    for l in inv.lines:
+        dq_t[l.dq] += l.co2e_t
+    ddf = pd.DataFrame([{"Score": f"{k} {S3.DQ_LABEL[k]}", "t CO2e": v} for k, v in dq_t.items() if v > 0])
+    q2.altair_chart(alt.Chart(ddf).mark_bar(color="#0b4a2d").encode(x="t CO2e:Q", y=alt.Y("Score:N", sort=None, title=None),
+                                                                      tooltip=["Score", alt.Tooltip("t CO2e:Q", format=",.2f")]).properties(height=140), width="stretch")
+    weak = (dq_t[4] + dq_t[5]) / sm["total_t"] if sm["total_t"] else 0
+    st.caption(f"{weak:.0%} of this Scope 3 total rests on weak data (score 4 or 5). The free sources used here give no published numeric uncertainty range for these factors, "
+               "so none is shown. Improve the biggest weak lines first, with supplier data or physical quantities.")
+
+    st.markdown("**Coverage: what you did, left out, or still owe**")
+    cdf2 = pd.DataFrame([{"Cat": c, "Category": s3.categories[c]["name"], "Status": v["status"], "t CO2e": round(v["t"], 3), "Lines": v["lines"],
+                          "Why relevant": ", ".join(v["criteria"]), "Reason excluded": v["reason"] if v["status"] == "excluded" else ""} for c, v in cov.items()])
+    st.dataframe(cdf2, hide_index=True, width="stretch")
+    for p in S3.check_screening(screening_from_state()):
+        st.warning(p)
+    todo = [c for c, v in cov.items() if v["status"] in ("relevant, no data yet", "not screened")]
+    if todo:
+        st.caption("Still to decide: categories " + ", ".join(str(c) for c in todo) + ". Calculate them or exclude them with a reason.")
+    for sec, i, msg in inv.errors:
+        st.warning(f"{sec} row {i}: {msg}")
+
+    st.markdown("**Standards behind this page**")
+    rows = [r for r in D.standards if "scope3" in r["applies_to"].split(";")]
+    st.dataframe(pd.DataFrame([{"ID": r["map_id"], "Standard": r["standard"], "Reference": r["reference"], "In plain language": r["plain_language"],
+                                "How it was checked": r["verification"]} for r in rows]), hide_index=True, width="stretch")
+    st.download_button("Download Scope 3 lines (CSV)", scope3_lines_df(inv).to_csv(index=False), "scope3_lines.csv", "text/csv", key="s3_dl_csv")
+    st.caption("The Word report, Excel record and audit trail on the Report screen include Scope 3 too.")
+
+
+def scope3_lines_df(inv) -> pd.DataFrame:
+    return pd.DataFrame([{"category": l.category, "category_name": l.category_name, "method": l.method, "label": l.label, "activity": l.activity,
+                          "amount": l.amount, "unit": l.unit, "co2e_kg": l.co2e_kg, "co2e_t": l.co2e_t, "data_quality": l.dq,
+                          "factor_id": l.factor_id, "factor": l.factor_note, "source": l.source, "source_url": l.source_url,
+                          "warnings": " | ".join(l.warnings)} for l in inv.lines])

@@ -39,6 +39,7 @@ APPLIES_PLAIN = {
     "scope1_stationary": "Scope 1: fuel in equipment", "scope1_mobile": "Scope 1: vehicles",
     "scope1_fugitive": "Scope 1: refrigerant leaks", "scope2_location": "Scope 2: location-based",
     "scope2_market": "Scope 2: market-based", "scope2_steam": "Scope 2: steam and heat",
+    "scope3": "Scope 3: value chain",
 }
 GASOLINE_KG_PER_GAL = D.fuels["MOB_GAS"]["co2_kg_per_unit"]  # US EPA value, from data/fuel_factors.csv, used only for the "gallons of gasoline" comparison
 
@@ -253,8 +254,14 @@ tab_std, tab_data, tab_learn, tab_about = _P["std"], _P["data"], _P["learn"], _P
 
 # ----------------------------------------------------------------- Scope 3
 ui_scope3.init_state()
+
+
+def _load_s3_example() -> None:
+    ui_scope3.load_example()
+
 _S3D = S3mod.load_s3()
 S3INV = ui_scope3.inventory(gwp_version)
+st.session_state["s3_inv_result"] = S3INV
 with _P["s3_scr"]:
     ui_scope3.panel_screen(_S3D)
 with _P["s3_trv"]:
@@ -277,11 +284,9 @@ with _P["s3_wst"]:
 with _P["s3_eng"]:
     ui_scope3.panel_energy(_S3D, D, S3INV, gwp_version)
 with _P["s3_buy"]:
-    st.info("Purchases (Categories 1 and 2) arrive in the next build step.")
+    ui_scope3.panel_purchases(_S3D, S3INV, gwp_version)
 with _P["s3_oth"]:
-    st.info("Other categories arrive in a later build step.")
-with _P["s3_res"]:
-    st.metric("Scope 3 total so far (t CO2e)", f"{S3INV.summary['total_t']:,.3f}")
+    ui_scope3.panel_other(_S3D, D, S3INV, gwp_version)
 
 k = f"{int(examples)}"
 
@@ -467,6 +472,8 @@ inputs = {
 }
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
+with _P["s3_res"]:
+    ui_scope3.panel_results(_S3D, D, S3INV, S, gwp_version, country, _load_s3_example)
 _tot = S["scope1_t"] + S["scope2_location_t"]
 _p1 = (S["scope1_t"] / _tot * 100) if _tot else 0
 total_slot.markdown(
@@ -641,7 +648,7 @@ with tab_res:
         show_math(inv.lines[names.index(choice)], inv.gwp_version)
 
         meta = {"org": org, "year": int(year), "base_year": base_year, "boundary": boundary}
-        xlsx = export.export_inventory_xlsx(inv, meta, inputs)
+        xlsx = export.export_inventory_xlsx(inv, meta, inputs, scope3=S3INV)
         st.download_button("Download Excel record (inputs, factors, results, standards)", xlsx,
                            file_name=f"GHG_inventory_{int(year)}.xlsx",
                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")

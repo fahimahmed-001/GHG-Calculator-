@@ -88,6 +88,27 @@ def build_report(inv: calc.Inventory, inputs: dict, meta: dict, country_name: st
               "Deadlines, thresholds and legal duties are not stated here. Check the current rules for your country."):
         doc.add_paragraph(a, style="List Bullet")
 
+    s3 = extras.get("scope3")
+    if s3 is not None and s3.lines:
+        sm = s3.summary
+        doc.add_heading("Scope 3: value chain emissions", 1)
+        doc.add_paragraph(f"Scope 3 total: {sm['total_t']:,.2f} tonnes CO2e across {sm['coverage'] and sum(1 for v in sm['coverage'].values() if v['status'] == 'calculated')} of 15 categories. "
+                          "Scope 3 is reported separately from Scope 1 and Scope 2 and is not added to them here. "
+                          + (f"Emission-weighted data quality: {sm['dq_weighted']:.1f} (1 best, 5 weakest). " if sm["dq_weighted"] else ""))
+        _table(doc, ["Category", "Status", "tonnes CO2e", "Reason if excluded"],
+               [[f"{c}. {d3['name']}", sm["coverage"][c]["status"], f"{sm['by_category_t'][c]:,.2f}", sm["coverage"][c]["reason"] if sm["coverage"][c]["status"] == "excluded" else ""]
+                for c, d3 in __import__("scope3").load_s3().categories.items()])
+        doc.add_heading("Scope 3 calculation lines", 2)
+        _table(doc, ["Cat", "Method", "Activity", "Amount", "Factor used", "kg CO2e", "Quality", "Source"],
+               [[str(l.category), l.method, f"{l.activity} {('(' + l.label + ')') if l.label else ''}", f"{l.amount:,.4g} {l.unit}", l.factor_note,
+                 f"{l.co2e_kg:,.1f}", str(l.dq), l.source] for l in s3.lines])
+        for w in sorted({w for l in s3.lines for w in l.warnings}):
+            doc.add_paragraph(w, style="List Bullet")
+        doc.add_paragraph("Spend-based lines use US supply-chain factors and are rough. Travel and freight factors from the UK DESNZ set are UK-based. "
+                          "No numeric uncertainty range is given because the free sources publish none for these factors.")
+        for sec, row, msg in s3.errors:
+            doc.add_paragraph(f"Scope 3 {sec}, row {row} not calculated: {msg}", style="List Bullet")
+
     n = 5
     if extras.get("plan"):
         p = extras["plan"]
