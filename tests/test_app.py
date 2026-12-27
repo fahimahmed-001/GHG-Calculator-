@@ -76,3 +76,15 @@ def test_country_switch_to_germany_uses_eu_fuels_and_grid():
     assert not at.exception and not at.error
     res = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
     assert res == ["3,290.0"]  # default 10,000 kWh x 329 g/kWh
+
+
+def test_country_switch_to_uk_works():
+    at = _app()
+    [s for s in at.sidebar.selectbox if s.label == "Country"][0].select("GB").run()
+    assert not at.exception
+    radio = lambda: [r for r in at.radio if r.label == "What did you use?"][0]
+    radio().set_value("Fuel in equipment").run()
+    assert not at.exception and not at.error
+    radio().set_value("Electricity").run()
+    assert not at.exception and not at.error
+    assert [m.value for m in at.metric if m.label == "Result (kg CO2e)"] == ["1,309.6"]

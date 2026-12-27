@@ -62,11 +62,11 @@ def _load(data_dir: str) -> Data:
     gwp = {r["gas_id"]: {**r, "gwp_ar5": _num(r["gwp_ar5"]), "gwp_ar6": _num(r["gwp_ar6"])}
            for r in _read(p / "gwp_values.csv")}
     num_fuel = ["heat_content_mmbtu_per_unit", "co2_kg_per_mmbtu", "ch4_g_per_mmbtu",
-                "n2o_g_per_mmbtu", "co2_kg_per_unit", "ch4_g_per_unit", "n2o_g_per_unit"]
+                "n2o_g_per_mmbtu", "co2_kg_per_unit", "ch4_g_per_unit", "n2o_g_per_unit", "co2e_other_kg_per_unit"]
     fuels = {}
     for r in _read(p / "fuel_factors.csv"):
         for k in num_fuel:
-            r[k] = _num(r[k])
+            r[k] = _num(r.get(k, ""))
         r["biogenic"] = r["biogenic"].strip().upper() == "TRUE"
         fuels[r["fuel_id"]] = r
     grid = {}
@@ -76,8 +76,8 @@ def _load(data_dir: str) -> Data:
         grid[r["region_id"]] = r
     purchased = {}
     for r in _read(p / "purchased_energy_factors.csv"):
-        for k in ["co2_kg_per_unit", "ch4_g_per_unit", "n2o_g_per_unit"]:
-            r[k] = _num(r[k])
+        for k in ["co2_kg_per_unit", "ch4_g_per_unit", "n2o_g_per_unit", "co2e_other_kg_per_unit"]:
+            r[k] = _num(r.get(k, ""))
         purchased[(r["factor_id"], r.get("country") or "US")] = r
     standards = _read(p / "standards_map.csv")
     vehicles, vehicle_types, vehicle_country = {}, {}, {}
@@ -168,6 +168,7 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
     f = d.fuels[fuel_id]
     warnings: list[str] = []
     u = U.norm(unit)
+    other_pub = 0.0
 
     native_energy = U.norm(f["unit"]) in (ENERGY_UNITS | {"kwh", "mwh"})
     if u in ENERGY_UNITS and not native_energy:
@@ -186,6 +187,10 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
             raise MissingFactorError(f"CO2 factor for {f['fuel_name']} is blank.")
         co2 = qty * f["co2_kg_per_unit"]
         ch4_pu, n2o_pu = f["ch4_g_per_unit"], f["n2o_g_per_unit"]
+        if f.get("co2e_other_kg_per_unit") is not None:
+            other_pub = qty * f["co2e_other_kg_per_unit"]
+            ch4_pu = n2o_pu = 0.0
+            warnings.append("CH4 and N2O are included as published CO2e (the source's own GWPs) and do not change with the GWP version.")
         heat = f["heat_content_mmbtu_per_unit"]
         if ch4_pu is None and heat is not None and f["ch4_g_per_mmbtu"] is not None:
             ch4_pu = heat * f["ch4_g_per_mmbtu"]
@@ -209,8 +214,8 @@ def calc_fuel(d: Data, fuel_id: str, amount: float, unit: str, gwp_version: str,
         line_type="scope1_stationary" if stationary else "scope1_mobile",
         category="Stationary combustion" if stationary else "Mobile combustion",
         activity=f["fuel_name"], label=label, amount=amount, unit=unit,
-        co2_kg=co2, ch4_kg=ch4_kg, n2o_kg=n2o_kg, biogenic_co2_kg=biogenic,
-        co2e_kg=_total(d, gwp_version, co2, ch4_kg, n2o_kg),
+        co2_kg=co2, ch4_kg=ch4_kg, n2o_kg=n2o_kg, biogenic_co2_kg=biogenic, other_co2e_kg=other_pub,
+        co2e_kg=_total(d, gwp_version, co2, ch4_kg, n2o_kg) + other_pub,
         factor_note=note, source=f"{f['source']}, {f['source_table']}", source_url=f["source_url"],
         warnings=warnings,
     )
@@ -419,19 +424,23 @@ def calc_steam(d: Data, amount: float, unit: str, gwp_version: str, label: str =
                                  "Enter your supplier's factor, or add a row to data/purchased_energy_factors.csv.")
     f = d.purchased[key]
     mmbtu = U.convert(amount, unit, f["unit"])  # converted to the factor's own unit (mmBtu or kWh)
+    other_pub = mmbtu * f["co2e_other_kg_per_unit"] if f.get("co2e_other_kg_per_unit") is not None else 0.0
     co2 = mmbtu * f["co2_kg_per_unit"]
     ch4_kg = mmbtu * (f["ch4_g_per_unit"] or 0.0) / 1000.0
     n2o_kg = mmbtu * (f["n2o_g_per_unit"] or 0.0) / 1000.0
-    co2e = _total(d, gwp_version, co2, ch4_kg, n2o_kg)
+    co2e = _total(d, gwp_version, co2, ch4_kg, n2o_kg) + other_pub
     out = []
     for basis, ltype in (("scope2_location", "scope2_steam"), ("scope2_market", "scope2_steam")):
-        w = ["Default EPA factor (natural gas boiler, 80% efficiency). Use your supplier's factor if you have one."]
+        w = [("Default EPA factor (natural gas boiler, 80% efficiency). " if country == "US" else "Default factor, not specific to your network. ")
+             + "Use your supplier's factor if you have one."]
         if basis == "scope2_market":
             w.append("No supplier-specific factor entered: the default is used for the market-based result too.")
         out.append(Line(
             basis=basis, line_type=ltype, category="Purchased steam and heat", activity=f["name"],
-            label=label, amount=amount, unit=unit, co2_kg=co2, ch4_kg=ch4_kg, n2o_kg=n2o_kg, co2e_kg=co2e,
-            factor_note=f"{f['co2_kg_per_unit']} kg CO2/{f['unit']}; {f['ch4_g_per_unit'] or 0} g CH4/{f['unit']}; {f['n2o_g_per_unit'] or 0} g N2O/{f['unit']}",
+            label=label, amount=amount, unit=unit, co2_kg=co2, ch4_kg=ch4_kg, n2o_kg=n2o_kg, other_co2e_kg=other_pub, co2e_kg=co2e,
+            factor_note=(f"{f['co2_kg_per_unit']} kg CO2/{f['unit']} + {f['co2e_other_kg_per_unit']} kg CO2e (CH4, N2O, as published)/{f['unit']}"
+                         if other_pub or f.get("co2e_other_kg_per_unit") is not None else
+                         f"{f['co2_kg_per_unit']} kg CO2/{f['unit']}; {f['ch4_g_per_unit'] or 0} g CH4/{f['unit']}; {f['n2o_g_per_unit'] or 0} g N2O/{f['unit']}"),
             source=f"{f['source']}, {f['source_table']}", source_url=f["source_url"], warnings=w))
     return out
 
@@ -467,6 +476,7 @@ def summarize(lines: list[Line]) -> dict:
         "scope1_gases_kg": {
             "CO2": sum(l.co2_kg for l in s1), "CH4": sum(l.ch4_kg for l in s1),
             "N2O": sum(l.n2o_kg for l in s1), "F-gases (CO2e)": sum(l.fgas_co2e_kg for l in s1),
+            "No gas split (CO2e)": sum(l.other_co2e_kg for l in s1),
         },
         "scope2_location_gases_kg": {
             "CO2": sum(l.co2_kg for l in s2l), "CH4": sum(l.ch4_kg for l in s2l),

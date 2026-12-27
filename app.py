@@ -630,6 +630,7 @@ with tab_about:
 - **Process emissions and waste-water emissions** are not included.
 - **Canada:** grid electricity and fuels (natural gas by province, propane, fuel oils, diesel, gasoline). Vehicle CH4 and N2O and a steam default are not loaded yet.
 - **EU (all 27 states):** grid electricity (EEA 2023), stationary fuels and road fuels in litres (CO2 from EU ETS Annex VI; CH4 and N2O from IPCC 2006 defaults), AIB residual mix 2025 for market-based Scope 2 (direct CO2 only; none for Austria and the Netherlands), and generic district heat defaults by plant type (EN 15316-4-5). Per-kilometre EU vehicle factors are not loaded.
+- **United Kingdom:** DESNZ 2026 factors: 100 fuel rows (litres, tonnes, cubic metres or kWh), UK grid electricity, UK heat and steam, plus the AIB residual mix. CH4 and N2O are the published CO2e values, so they ignore the AR5/AR6 switch. Scope 3 and UK vehicle-distance factors are not loaded.
 - **Not assured.** The numbers are only as good as your activity data. Keep bills and meter records.
 - **Natural gas:** the factors assume US standard cubic feet. Converting from cubic metres uses a pure volume conversion and does not adjust for gas reference temperature.
 - **What-if and equivalents** are simple illustrations, not forecasts.

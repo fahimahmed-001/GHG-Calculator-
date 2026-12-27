@@ -199,3 +199,43 @@ def test_inventory_and_export_with_eu_items(tmp_path):
     assert inv.summary["scope2_market_t"] == pytest.approx((6 * 701.47 + 3100) / 1000, rel=1e-6)
     data = export.export_inventory_xlsx(inv, {"org": "Test", "year": 2025}, inputs)
     assert len(data) > 1000
+
+
+# ---- Phase 4: United Kingdom (DESNZ 2026, published CO2e for CH4 and N2O)
+def test_uk_natural_gas_kwh():
+    # 10,000 kWh (gross CV): (0.18194 + 0.00037) x 10,000 = 1,823.1 kg
+    line = calc.calc_fuel(D, "GB_STAT_NATURAL_GAS_KWH_GROSS_CV", 10_000, "kWh", "AR6")
+    assert line.co2e_kg == pytest.approx(1823.1)
+    assert line.co2_kg == pytest.approx(1819.4)
+
+
+def test_uk_gas_published_co2e_ignores_gwp_version():
+    a = calc.calc_fuel(D, "GB_STAT_NATURAL_GAS_M3", 1000, "m3", "AR5").co2e_kg
+    b = calc.calc_fuel(D, "GB_STAT_NATURAL_GAS_M3", 1000, "m3", "AR6").co2e_kg
+    assert a == b == pytest.approx(2022.31 + 4.02)
+
+
+def test_uk_diesel_litres_mobile():
+    # (2.55035 + 0.03319) x 100 = 258.354 kg
+    assert calc.calc_fuel(D, "GB_MOB_DIESEL_AVERAGE_BIOFUEL_BLEND_LITRES", 100, "litre", "AR6").co2e_kg == pytest.approx(258.354)
+
+
+def test_uk_grid_and_aib_residual():
+    assert calc.calc_electricity_location(D, "GB-UK", 10_000, "AR6").co2e_kg == pytest.approx(1309.6)
+    m = calc.calc_electricity_market(D, "GB-UK", 10_000, "AR6", use_residual_mix=True)
+    assert m.co2e_kg == pytest.approx(10 * 280.64)
+
+
+def test_uk_heat_needs_choice_then_works():
+    with pytest.raises(calc.MissingFactorError):
+        calc.calc_steam(D, 1000, "kWh", "AR6", country="GB")
+    ln = calc.calc_steam(D, 1000, "kWh", "AR6", country="GB", factor_id="HEAT_GB_DISTRICT")[0]
+    assert ln.co2e_kg == pytest.approx(175.29)
+
+
+def test_uk_rows_cite_sources_and_scope1_total_includes_published_part():
+    uk = [f for f in D.fuels.values() if f["country"] == "GB"]
+    assert len(uk) == 100 and all(f["source_url"] and f["source_table"] for f in uk)
+    inv = calc.calculate_inventory({"country": "GB", "stationary": [
+        {"fuel_id": "GB_STAT_NATURAL_GAS_M3", "amount": 1000, "unit": "m3"}]}, "AR6")
+    assert inv.summary["scope1_t"] == pytest.approx(2.02633)
