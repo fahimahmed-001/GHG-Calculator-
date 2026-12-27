@@ -21,11 +21,22 @@ CSS = """
 [data-testid="stMetric"] {background:#ffffff; border:1px solid #cfe9d8; border-left:6px solid #1f9d55;
   border-radius:14px; padding:14px 16px; box-shadow:0 2px 8px rgba(20,80,50,.08);}
 [data-testid="stMetricValue"] {color:#0e5a3a;}
-.stTabs [data-baseweb="tab-list"] {gap:6px; background:#e3f4e8; padding:6px; border-radius:14px;}
-.stTabs [data-baseweb="tab"] {border-radius:10px; padding:6px 14px; height:auto;}
-.stTabs [aria-selected="true"] {background:#1f9d55; color:#fff !important;}
-.stTabs [aria-selected="true"] p {color:#fff !important;}
+/* main steps: big white cards */
+.stTabs [data-baseweb="tab-list"] {gap:10px; background:transparent; padding:2px 0 8px 0; flex-wrap:wrap;}
+.stTabs [data-baseweb="tab"] {background:#ffffff; border:1.5px solid #d3e8da; border-radius:14px; padding:12px 22px; height:auto;
+  box-shadow:0 1px 3px rgba(20,80,50,.08); transition:all .15s ease;}
+.stTabs [data-baseweb="tab"] p {font-size:1.02rem; font-weight:600; color:#2f5f46; margin:0;}
+.stTabs [data-baseweb="tab"]:hover {border-color:#1f9d55; transform:translateY(-1px); box-shadow:0 4px 10px rgba(20,80,50,.14);}
+.stTabs [aria-selected="true"] {background:#e6f6ec; border-color:#1f9d55; border-bottom:4px solid #1f9d55; box-shadow:0 4px 12px rgba(31,157,85,.22);}
+.stTabs [aria-selected="true"] p {color:#0b4a2d !important;}
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {display:none;}
+/* sub tabs inside a step: light chips */
+.stTabs .stTabs [data-baseweb="tab-list"] {gap:6px; padding:0 0 6px 0;}
+.stTabs .stTabs [data-baseweb="tab"] {background:#eef6f0; border:1px solid transparent; border-radius:999px; padding:5px 15px; box-shadow:none;}
+.stTabs .stTabs [data-baseweb="tab"] p {font-size:.92rem; font-weight:500; color:#3d6b52;}
+.stTabs .stTabs [data-baseweb="tab"]:hover {background:#dff1e5; border-color:#9fd3b3; transform:none; box-shadow:none;}
+.stTabs .stTabs [aria-selected="true"] {background:#1f9d55; border:1px solid #1f9d55; box-shadow:none;}
+.stTabs .stTabs [aria-selected="true"] p {color:#ffffff !important;}
 div.stButton > button, div.stDownloadButton > button {background:#1f9d55; color:#fff; border:0; border-radius:10px;}
 div.stButton > button:hover, div.stDownloadButton > button:hover {background:#0e7a40; color:#fff;}
 [data-testid="stAlert"] {border-radius:12px;}
