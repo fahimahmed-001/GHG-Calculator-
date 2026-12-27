@@ -522,12 +522,12 @@ with tab_start:
 | **What it is** | A free calculator for greenhouse gas emissions: Scope 1 (what you burn), Scope 2 (what you buy) and Scope 3 (your value chain). |
 | **Purpose** | To help students, small teams and sustainability professionals measure a footprint, see where it comes from, and keep the evidence behind every number. |
 | **What it can do** | Calculate in many countries, show the factor, source and standard for each line, bulk-upload data, request data from suppliers, track targets, build a product footprint, and export Word, Excel and audit files. |
-| **What it cannot do** | It is not assured, verified or legal advice. It does not cover process or waste-water emissions, land use or every country's Scope 3 factors. Stand-in factors are labelled. |
+| **What it cannot do** | It is not assured, verified or legal advice. |
 | **Cost** | Absolutely free and open source. No paid emission database is used. |
-| **Standards used** | GHG Protocol (Corporate, Scope 2 and Scope 3 standards) for the method, IPCC AR5 or AR6 warming values, and published factors from US EPA, UK DESNZ, Australia's NGA, the EEA, Ember and others. Checklists show what IFRS S2, ESRS, GRI, CDP, SBTi and California SB 253 expect. |
+| **Standards and sources** | **Method:** GHG Protocol Corporate, Scope 2 and Scope 3 standards, with IPCC AR5 or AR6 warming values. **Factor sources:** US EPA, UK DESNZ, Australia NGA, EEA, Ember, USEEIO and national inventories. **Frameworks mapped:** IFRS S2, ESRS, GRI, CDP, SBTi and California SB 253. Each has a checklist of what it asks for, in the Standards and data tab. |
 | **How it helps you** | You get a traceable number in minutes, learn the rules as you go, and can hand a reviewer a clear evidence file. |
 | **Assurance** | **This is not an assurance platform.** Results are only as good as your data. Have an assurance provider review anything you publish. |
-| **Built with** | Python 3.13, Streamlit, pandas, openpyxl, python-docx, Altair and pycountry. Tested with pytest and AppTest. Code on GitHub with automatic tests (GitHub Actions), hosted on Streamlit Community Cloud. Developed with Claude Code (Anthropic's Claude). |
+| **Built with** | **Language and app:** Python 3.13 with Streamlit. **Data:** pandas and plain CSV factor files, each row with its source and link. **Outputs:** openpyxl (Excel), python-docx (Word), Altair (charts), Pillow (share cards), pycountry. **Look and feel:** custom HTML, CSS and SVG for the banner, scope colours and mobile menu. **Quality:** pytest and Streamlit AppTest with 179 automated tests, run by GitHub Actions on every change. **Hosting:** GitHub and Streamlit Community Cloud. **Development:** built with AI-assisted coding, then checked line by line against published sources. |
 """)
     st.markdown("## What would you like to do?")
     st.caption("Pick one big button. You can change your mind any time.")

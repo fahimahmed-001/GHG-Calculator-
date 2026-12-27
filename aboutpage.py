@@ -87,7 +87,7 @@ def render(D, s3, creator: str, linkedin: str) -> None:
     li = f'<a class="li" href="{linkedin}" target="_blank">Connect on LinkedIn</a>' if linkedin else ""
     st.markdown(f'''<div class="devcard"><img src="data:image/jpeg;base64,{img}" alt="{creator}"/>
 <div><div class="k">DEVELOPED BY</div><div class="n">{creator}</div>
-<div class="r">&#127891; MSc student in Sustainability Studies, Texas State University</div>
+<div class="r">&#127891; MSc in Sustainability Studies (2027), Texas State University</div>
 <div class="r">&#128187; BSc in Computer Science and Engineering</div>
 <div class="r">&#128188; 9+ years in EHS, sustainability, ESG, supply chain and lean operations at multinational organizations, across the USA, UK, Bangladesh, Indonesia, Nigeria and Saudi Arabia</div>
 <div class="r">&#9989; Global certified EHS and sustainability auditor; NEBOSH IGC, OSHA 30-Hour General Industry</div>
