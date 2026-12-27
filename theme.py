@@ -41,6 +41,17 @@ CSS = """
 .flow .fo {align-self:center; font-size:1.4rem; font-weight:700; color:#1f9d55;}
 .flow .ff {margin-top:10px; font-size:.85rem; color:#3d6b52; text-align:center;}
 @keyframes pop {from {opacity:0; transform:translateY(8px);} to {opacity:1; transform:none;}}
+/* custom navigation */
+.st-key-nav_s0, .st-key-nav_s1, .st-key-nav_s2, .st-key-nav_s3 {margin-left:-6px;}
+div[class*="st-key-nav_s"] .stButton > button {border:0; border-radius:0; height:50px; background:#eef3ef; color:#5e5e5e; font-size:1rem;
+  clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%); box-shadow:none;}
+div[class*="st-key-nav_s"] .stButton > button:hover {filter:brightness(.96); color:#0b4a2d;}
+div[class*="st-key-sub_"] .stButton > button {height:auto; min-height:84px; padding:12px 4px; border-radius:16px; background:#fff; color:#2f5f46;
+  border:1.5px solid #d3e8da; box-shadow:none; font-weight:500;}
+div[class*="st-key-sub_"] .stButton > button > div, div[class*="st-key-sub_"] .stButton > button div[data-testid="stMarkdownContainer"] {flex-direction:column; gap:6px; align-items:center;}
+div[class*="st-key-sub_"] .stButton > button:hover {border-color:#1f9d55; background:#f3fbf6; color:#0b4a2d;}
+div[class*="st-key-sub_"] .stButton > button span[data-testid="stIconMaterial"] {width:38px; height:38px; border-radius:50%; background:#eef3ef; color:#4a6b58;
+  display:flex; align-items:center; justify-content:center; font-size:22px; margin:0;}
 /* main steps: big white cards */
 .stTabs [data-baseweb="tab-list"] {gap:10px; background:transparent; padding:2px 0 8px 0; flex-wrap:wrap;}
 .stTabs [data-baseweb="tab"] {background:#ffffff; border:1.5px solid #d3e8da; border-radius:14px; padding:12px 22px; height:auto;

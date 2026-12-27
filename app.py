@@ -14,6 +14,7 @@ import streamlit as st
 
 import calc
 import export
+import nav
 import features
 import theme
 import ui_extra
@@ -215,20 +216,11 @@ LINKEDIN_URL = "https://www.linkedin.com/in/fahimahmed01/"
 st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(theme.HERO, unsafe_allow_html=True)
 
-stepper_slot = st.empty()
-PROGRESS_STEPS = ["1. Start", "2. Add your numbers", "3. See results", "4. Do more"]
-top_start, top_add, top_res, top_more = st.tabs(PROGRESS_STEPS)
-with top_start:
-    tab_start = st.container()
-with top_add:
-    st.caption("Add what you used. Start with the quick try if you just want to see how it works.")
-    tab_quick, tab_in1, tab_in2 = st.tabs([":material/bolt: Quick try", ":material/local_fire_department: Fuel and leaks", ":material/bolt: Electricity and heat"])
-with top_res:
-    tab_res, tab_whatif = st.tabs([":material/bar_chart: My results", ":material/tune: What-if sliders"])
-with top_more:
-    st.caption("Extra tools. You do not need these to get your answer.")
-    (tab_plan, tab_track, tab_sites, tab_cmp, tab_rep, tab_std, tab_data, tab_learn, tab_about) = st.tabs(
-        ["Plan cuts", "Track years", "Many sites", "Compare countries", "Report", "Standards", "Data and sources", "Learn", "About"])
+_P = nav.render()
+tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
+tab_res, tab_whatif = _P["res"], _P["whatif"]
+tab_plan, tab_track, tab_sites, tab_cmp, tab_rep = _P["plan"], _P["track"], _P["sites"], _P["cmp"], _P["rep"]
+tab_std, tab_data, tab_learn, tab_about = _P["std"], _P["data"], _P["learn"], _P["about"]
 
 k = f"{int(examples)}"
 
@@ -411,25 +403,6 @@ inputs = {
 }
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
-
-def _stepper(active_done: int) -> str:
-    names = ["Start", "Add numbers", "See results", "Do more"]
-    parts = []
-    for i, nme in enumerate(names):
-        done = i < active_done
-        cur = i == active_done
-        bg = "#1f9d55" if (done or cur) else "#eef3ef"
-        fg = "#fff" if (done or cur) else "#5e5e5e"
-        ring = "box-shadow:0 0 0 5px #e6f6ec;" if cur else ""
-        parts.append(f'<div class="stp"><div class="dot" style="background:{bg};color:{fg};{ring}">{"&#10003;" if done else i + 1}</div>'
-                     f'<div class="lbl" style="font-weight:{600 if cur else 400}">{nme}</div></div>')
-        if i < 3:
-            parts.append(f'<div class="bar" style="background:{"#1f9d55" if done else "#d8e6dc"}"></div>')
-    return '<div class="stepper">' + "".join(parts) + "</div>"
-
-
-_done = 1 + (1 if inv.lines else 0) + (1 if inv.lines else 0)
-stepper_slot.markdown(_stepper(min(_done, 3)), unsafe_allow_html=True)
 
 # ----------------------------------------------------------------- start here
 with tab_start:
