@@ -27,12 +27,43 @@ def _apply(label: str, s3) -> None:
     st.session_state["s3_pack_done"] = pk["label"]
 
 
+ICON = {"Agricultural commodities": "agriculture", "Capital goods": "precision_manufacturing", "Cement": "foundation", "Chemicals": "science",
+        "Coal": "local_fire_department", "Construction": "construction", "Electric utilities": "bolt", "Financial services": "account_balance",
+        "Food, beverage and tobacco": "restaurant", "Metals and mining": "terrain", "Oil and gas": "oil_barrel", "Paper and forestry": "forest",
+        "Real estate": "apartment", "Steel": "factory", "Transport OEMs": "directions_car", "Transport services": "local_shipping"}
+
+CSS = """<style>
+.sg-h {font-size:1.6rem; font-weight:800; color:#0b4a2d; margin:6px 0 2px 0;} .sg-s {color:#4a6b58; font-size:1rem; margin:0 0 12px 0;}
+.st-key-sgrid [data-testid="stHorizontalBlock"] {gap:10px !important; margin-bottom:10px;}
+div[class*="st-key-sgs_"] .stButton > button {height:104px; border-radius:18px; background:#e6f6ec; border:1.5px solid #d3e8da; color:#0b4a2d; font-weight:700; font-size:.95rem; line-height:1.2; padding:8px 6px;}
+div[class*="st-key-sgs_"] .stButton > button > div, div[class*="st-key-sgs_"] .stButton > button div[data-testid="stMarkdownContainer"] {flex-direction:column; gap:6px; align-items:center; text-align:center;}
+div[class*="st-key-sgs_"] .stButton > button span[data-testid="stIconMaterial"] {font-size:34px; width:34px; height:34px;}
+div[class*="st-key-sgs_"] .stButton > button:hover {border-color:#1f9d55; background:#fff;}
+div[class*="st-key-sgs_"] .stButton > button[data-testid="stBaseButton-primary"] {background:#1f9d55; border-color:#1f9d55; color:#fff;}
+@media (max-width:760px) {.st-key-sgrid [data-testid="stHorizontalBlock"] {flex-wrap:wrap !important; gap:8px !important;}
+  .st-key-sgrid [data-testid="stColumn"] {flex:1 1 30% !important; min-width:30% !important; width:auto !important;}
+  div[class*="st-key-sgs_"] .stButton > button {height:92px; font-size:.8rem;} .sg-h {font-size:1.3rem;}}
+</style>"""
+
+
+def _choose(sector: str) -> None:
+    st.session_state["s3_sector"] = sector
+    st.session_state.pop("s3_activity", None)
+    st.session_state.pop("s3_pack_done", None)
+
+
 def render(s3) -> None:
     packs = sector3.load_packs()
     sectors = list(dict.fromkeys(p["sector"] for p in packs))
-    st.markdown("#### Start from your sector")
-    st.caption("Pick your sector to see which Scope 3 categories CDP lists for it, where to enter each one, and tick them in one click. A starting point only.")
-    sector = st.pills("Sector", sectors, selection_mode="single", key="s3_sector", label_visibility="collapsed")
+    st.markdown(CSS + '<div class="sg-h">Start from your sector</div><div class="sg-s">Tap your sector. You will see which Scope 3 categories CDP lists for it, where to enter each one, and you can tick them in one click.</div>', unsafe_allow_html=True)
+    sector = st.session_state.get("s3_sector")
+    with st.container(key="sgrid"):
+        for r in range(0, len(sectors), 4):
+            cols = st.columns(4)
+            for c, name in zip(cols, sectors[r:r + 4]):
+                k = sectors.index(name)
+                c.button(name, icon=f":material/{ICON.get(name, 'category')}:", key=f"sgs_{k}", on_click=_choose, args=(name,),
+                         type="primary" if name == sector else "secondary", use_container_width=True)
     if not sector:
         return
     opts = [p for p in packs if p["sector"] == sector]

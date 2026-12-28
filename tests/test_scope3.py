@@ -408,7 +408,8 @@ def test_industry_pack_ticks_relevant_categories():
     at = AppTest.from_file(APP, default_timeout=90).run()
     [b for b in at.button if b.key == "nav_s3"][0].click().run()
     [b for b in at.button if b.key == "sub_s3_scr"][0].click().run() if any(b.key == "sub_s3_scr" for b in at.button) else None
-    [p for p in at.get("pills") if p.key == "s3_sector"][0].set_value("Steel").run()
+    names = list(dict.fromkeys(p["sector"] for p in packs))
+    [b for b in at.button if b.key == f"sgs_{names.index('Steel')}"][0].click().run()
     [b for b in at.button if b.key == "s3_pack_apply"][0].click().run()
     df = at.session_state["s3_screen_df"]
     assert not at.exception
