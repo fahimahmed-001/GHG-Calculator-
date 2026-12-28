@@ -98,22 +98,31 @@ def _pick(c: int) -> None:
 
 
 def _chain_css(rel: set, excl: set, sel) -> str:
-    out = ["<style>.st-key-s3chain button{min-height:84px;white-space:normal;line-height:1.2;font-size:.95rem;padding:8px 10px;border-radius:12px;"
-           "background:#fff;color:#0b4a2d;border:1px solid #d3e8da;justify-content:flex-start;text-align:left}"
-           ".st-key-s3chain button p{font-size:.95rem;margin:0}"
-           ".st-key-s3you{display:flex;align-items:center;justify-content:center;height:100%;min-height:90px}"
-           ".s3i-youp{background:#0b4a2d;color:#fff;border-radius:999px;padding:14px 18px;font-weight:700;font-size:1.1rem}"
-           ".s3i-sidehead{font-weight:700;color:#0b4a2d;font-size:1rem;margin:0 0 4px}"
-           ".st-key-s3chain{background:#f3faf5;border:1px solid #d3e8da;border-radius:18px;padding:14px}"
-           "@media (max-width:700px){.st-key-s3chain button{min-height:64px}.st-key-s3you{min-height:50px}}</style>"]
+    base = ("<style>"
+            ".st-key-s3chain{background:#fff;border:1px solid #d3e8da;border-radius:18px;padding:14px}"
+            ".st-key-s3up{background:#eef8f1;border-radius:14px;padding:10px}"
+            ".st-key-s3dn{background:#e8f3f2;border-radius:14px;padding:10px}"
+            ".st-key-s3chain button{min-height:78px;height:auto;padding:10px 12px;border-radius:12px;background:#fff;color:#0b4a2d;"
+            "border:1.5px solid #cfe3d6;justify-content:flex-start;text-align:left}"
+            ".st-key-s3chain button p,.st-key-s3chain button div{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;"
+            "text-align:left;font-size:1rem !important;line-height:1.25 !important;margin:0;font-weight:500}"
+            ".st-key-s3chain button:hover{border-color:#1f9d55;background:#f7fcf9}"
+            ".st-key-s3you{display:flex;align-items:center;justify-content:center;min-height:100px}"
+            ".s3i-youp{background:#0b4a2d;color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:1.1rem}"
+            ".s3i-sidehead{font-weight:700;color:#0b4a2d;font-size:1.05rem;margin:0 0 6px}"
+            ".s3i-lg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px;font-size:.85rem;color:#0b4a2d}"
+            ".s3i-lg span{border-radius:999px;padding:3px 12px;border:1.5px solid #cfe3d6;background:#fff}"
+            ".s3i-lg .r{background:#d9f2e3;border-color:#1f9d55}.s3i-lg .x{border-style:dashed;color:#6b7a71;background:#f4f4f4}"
+            "@media (max-width:700px){.st-key-s3chain button{min-height:60px}.st-key-s3you{min-height:56px}.st-key-s3chain{padding:8px}}"
+            "</style>")
     css = []
     for c in rel:
-        css.append(f".st-key-cat_{c} button{{background:#1f9d55 !important;color:#fff !important;border-color:#1f9d55 !important}}.st-key-cat_{c} button p{{color:#fff !important}}")
+        css.append(f".st-key-cat_{c} button{{background:#d9f2e3 !important;border-color:#1f9d55 !important}}")
     for c in excl:
-        css.append(f".st-key-cat_{c} button{{border-style:dashed !important;color:#7a8a80 !important;background:#f4f4f4 !important}}")
+        css.append(f".st-key-cat_{c} button{{border-style:dashed !important;color:#6b7a71 !important;background:#f4f4f4 !important}}")
     if sel:
-        css.append(f".st-key-cat_{sel} button{{outline:4px solid #0b4a2d !important;outline-offset:1px}}")
-    return out[0] + "<style>" + "".join(css) + "</style>"
+        css.append(f".st-key-cat_{sel} button{{outline:3px solid #0b4a2d !important;outline-offset:2px}}")
+    return base + "<style>" + "".join(css) + "</style>"
 
 
 def render_chain(s3) -> None:
@@ -123,24 +132,26 @@ def render_chain(s3) -> None:
     excl = set(df.loc[df["Exclude"], "Cat"]) if df is not None else set()
     cats = s3.categories
     sel = st.session_state.get("s3_cat_sel")
-    st.markdown('<div class="s3i-h">The 15 categories</div><div class="s3i-leg">Tap a category to see what it covers and how to calculate it. '
-                'Green = ticked as relevant &middot; dashed = excluded &middot; white = not decided yet</div>' + _chain_css(rel, excl, sel), unsafe_allow_html=True)
+    st.markdown('<div class="s3i-h">The 15 categories</div><div class="s3i-leg">Tap a category to see what it covers and how to calculate it.</div>'
+                '<div class="s3i-lg"><span class="r">&#10003; Relevant</span><span class="x">&#10005; Excluded</span><span>Not decided yet</span></div>' + _chain_css(rel, excl, sel), unsafe_allow_html=True)
     up = [c for c in cats if cats[c]["stream"] == "upstream"]
     dn = [c for c in cats if cats[c]["stream"] != "upstream"]
 
-    def side(col, items, title):
+    def side(col, items, title, keyname):
         with col:
-            st.markdown(f'<div class="s3i-sidehead">{title}</div>', unsafe_allow_html=True)
-            cc = st.columns(2)
-            for i, c in enumerate(items):
-                cc[i % 2].button(f"{c}. {cats[c]['name']}", key=f"cat_{c}", on_click=_pick, args=(c,), use_container_width=True)
+            with st.container(key=keyname):
+                st.markdown(f'<div class="s3i-sidehead">{title}</div>', unsafe_allow_html=True)
+                cc = st.columns(2)
+                for i, c in enumerate(items):
+                    mark = "\u2713 " if c in rel else ("\u2715 " if c in excl else "")
+                    cc[i % 2].button(f"{mark}{c}. {cats[c]['name']}", key=f"cat_{c}", on_click=_pick, args=(c,), use_container_width=True)
     with st.container(key="s3chain"):
         l, m, r = st.columns([10, 2, 10])
-        side(l, up, "Upstream: before you")
+        side(l, up, "Upstream: before you", "s3up")
         with m:
             with st.container(key="s3you"):
                 st.markdown('<div class="s3i-youp">You</div>', unsafe_allow_html=True)
-        side(r, dn, "Downstream: after you")
+        side(r, dn, "Downstream: after you", "s3dn")
     if sel:
         r = cats[sel]
         have, d = rungs_for(r)
