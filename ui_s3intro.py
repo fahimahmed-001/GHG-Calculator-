@@ -6,6 +6,8 @@ import html
 
 import streamlit as st
 
+import nav
+
 CSS = """<style>
 .s3i-story{background:linear-gradient(#e6f6ec,#f3faf5);border:1px solid #d3e8da;border-radius:16px;padding:14px 18px;margin:0 0 14px}
 .s3i-story svg{width:100%;height:auto;max-height:120px;display:block}
@@ -15,6 +17,7 @@ CSS = """<style>
 .s3i-step.on{border:2px solid #1f9d55;background:#e6f6ec}.s3i-step.done .n{background:#0b4a2d}
 .s3i-step .n{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#1f9d55;color:#fff;align-items:center;justify-content:center;font-weight:600;font-size:.85rem;margin-right:6px}
 .s3i-step b{font-size:1rem}.s3i-step div{font-size:.82rem;color:#44574c;margin-top:2px}
+.s3i-gd{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 8px}.s3i-g{background:#fff;border:1px solid #d3e8da;border-radius:14px;padding:10px 12px;color:#0b4a2d;font-size:.9rem}.s3i-g .n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#1f9d55;color:#fff;align-items:center;justify-content:center;font-weight:600;font-size:.8rem;margin-right:6px}.s3i-g div{margin-top:4px;color:#44574c;font-size:.84rem}
 .s3i-h{font-size:1.25rem;font-weight:700;color:#0b4a2d;margin:14px 0 4px}
 .s3i-chain{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;background:#f3faf5;border:1px solid #d3e8da;border-radius:14px;padding:12px}
 .s3i-side b{display:block;font-size:.8rem;color:#44574c;margin-bottom:6px}
@@ -30,7 +33,7 @@ CSS = """<style>
 .s3i-rung{border-radius:10px;padding:9px 12px;color:#0b4a2d;font-size:.9rem;display:flex;justify-content:space-between;gap:10px}
 .s3i-rung span:last-child{font-size:.78rem;white-space:nowrap}
 @media (max-width:700px){
- .s3i-steps{grid-template-columns:1fr}.s3i-step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.s3i-step div{margin:0}
+ .s3i-gd{grid-template-columns:1fr}.s3i-steps{grid-template-columns:1fr}.s3i-step{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.s3i-step div{margin:0}
  .s3i-chain{grid-template-columns:1fr}.s3i-you{text-align:center}.s3i-story p{font-size:.92rem}
  .s3i-rung{font-size:.84rem}.s3i-rung{width:100%!important}
 }
@@ -51,15 +54,95 @@ LADDER = [("1. Supplier-specific", "Best", "#1f9d55", "#fff", "100%", "The suppl
           ("4. Your own data", "Custom", "#e6f6ec", "#0b4a2d", "64%", "For Cats 8 and 10 to 15 there are no free default factors. You bring your own factor and its source. Data quality 3.")]
 
 
-def _steps_html(fw_ok: bool, sector_ok: bool, ticked: bool) -> str:
-    items = [("Pick your framework", "What you report under", fw_ok), ("Pick your sector", "Get a starter list of categories", sector_ok),
-             ("Screen and calculate", "Tick categories, then enter data", ticked)]
+def _steps_html(q_ok: bool, data_ok: bool, res_ok: bool = False) -> str:
+    items = [("Answer a few questions", "About one minute", q_ok), ("Enter your data", "Open the pages the app suggests", data_ok),
+             ("Read your result", "5. Results, then Scope 3", res_ok)]
     cur = next((i for i, (_, _, d) in enumerate(items) if not d), 2)
     out = []
-    for i, (t, s, d) in enumerate(items):
+    for i, (t, sub, d) in enumerate(items):
         cls = "done" if d else ("on" if i == cur else "")
-        out.append(f'<div class="s3i-step {cls} {"on" if i == cur else ""}"><span class="n">{"&#10003;" if d else i + 1}</span><b>{t}</b><div>{s}</div></div>')
+        out.append(f'<div class="s3i-step {cls}"><span class="n">{"&#10003;" if d else i + 1}</span><b>{t}</b><div>{sub}</div></div>')
     return '<div class="s3i-steps">' + "".join(out) + "</div>"
+
+
+GUIDE = [("1", "Answer the questions", "Ten yes or no questions. The app ticks the categories that apply to you."),
+         ("2", "Add your data", "Open each suggested page. Pick the item, type the amount and unit, press Add. If you only know the money spent, use the spend option."),
+         ("3", "Check what is left", "Green dots at the top mean done, grey means not yet. If you skip a category, write a short reason in the screening table."),
+         ("4", "Read your result", "Go to 5. Results, then Scope 3, for your total, the biggest sources and the gaps.")]
+GATHER = [("Purchases", "Yearly spend by supplier or by type of goods (from your accounts)."), ("Travel", "A list of flights and hotel nights, or the travel spend."),
+          ("Commuting", "Number of staff, roughly how they travel and how far."), ("Freight", "Tonnes and kilometres, or the freight invoices."),
+          ("Waste", "Tonnes of waste by type (from waste bills)."), ("Fuel and energy", "Your Scope 1 and 2 numbers. The app adds the upstream part."),
+          ("Leases, sold products, investments", "Asset list, units sold, list of companies you invest in.")]
+
+QUESTIONS = [("buy", "Do you buy goods or services (supplies, materials, IT, services)?", [1]),
+             ("capex", "Do you buy equipment, vehicles or buildings?", [2]),
+             ("energy", "Do you burn fuel or buy electricity or heat?", [3]),
+             ("freight", "Do you pay for transport or delivery of goods?", [4, 9]),
+             ("waste", "Do you send waste away?", [5]),
+             ("travel", "Do staff travel for work (flights, hotels, taxis)?", [6]),
+             ("commute", "Do staff commute to work?", [7]),
+             ("lease", "Do you lease assets from others, or to others?", [8, 13]),
+             ("sell", "Do you sell products that customers use or throw away?", [10, 11, 12]),
+             ("fran", "Do you run franchises or invest in other companies?", [14, 15])]
+
+
+def _apply_q(s3) -> None:
+    import pandas as pd
+    if "s3_screen_df" not in st.session_state:
+        st.session_state["s3_screen_df"] = pd.DataFrame([{"Cat": c, "Name": r["name"], "Relevant": False, "Size": False, "Influence": False, "Risk": False,
+                                                          "Stakeholders": False, "Outsourced": False, "Exclude": False, "Reason if excluded": ""} for c, r in s3.categories.items()])
+    yes, no = set(), set()
+    for key, _, cats in QUESTIONS:
+        a = st.session_state.get(f"q_{key}")
+        (yes if a == "Yes" else no if a == "No" else set()).update(cats)
+    df = st.session_state["s3_screen_df"].copy()
+    df["Relevant"] = df["Relevant"] | df["Cat"].isin(yes)
+    if st.session_state.get("q_mark_no"):
+        m = df["Cat"].isin(no - yes) & ~df["Relevant"] & ~df["Exclude"]
+        df.loc[m, "Exclude"] = True
+        df.loc[m, "Reason if excluded"] = "Does not apply to us (answered No in the quick questions)."
+    st.session_state["s3_screen_df"] = df
+    st.session_state["s3_screen_n"] = st.session_state.get("s3_screen_n", 0) + 1
+    st.session_state["s3_q_cats"] = sorted(yes)
+
+
+def render_guide() -> None:
+    st.markdown('<div class="s3i-h">How it works: 4 simple steps</div><div class="s3i-gd">' + "".join(
+        f'<div class="s3i-g"><span class="n">{n}</span><b>{t}</b><div>{html.escape(x)}</div></div>' for n, t, x in GUIDE) + "</div>", unsafe_allow_html=True)
+    with st.expander("What to gather before you start"):
+        for t, x in GATHER:
+            st.markdown(f"**{t}:** {x}")
+        st.markdown("**Good habits.** Use the same year as your Scope 1 and 2. Estimates are fine: say they are estimates. "
+                    "Know the amount (km, tonnes, nights)? Use it, it is more accurate than spend. "
+                    "Fuel you burn yourself is already in Scope 1, so do not enter it again here.")
+
+
+def render_questions(s3) -> None:
+    import ui_sector
+    st.markdown('<div class="s3i-h">Step 1. Answer a few questions</div><div class="s3i-leg">Answer what you can. The app ticks the matching categories. You can change every tick afterwards.</div>', unsafe_allow_html=True)
+    cols = st.columns(2)
+    for i, (key, text, _) in enumerate(QUESTIONS):
+        with cols[i % 2]:
+            st.radio(text, ["Yes", "No", "Not sure"], index=None, horizontal=True, key=f"q_{key}")
+    st.checkbox("Also mark my No answers as excluded, with the reason 'Does not apply to us'", key="q_mark_no",
+                help="Leaving a category out is your judgement. Untick if you want to decide each one yourself.")
+    st.button("Tick categories from my answers", icon=":material/checklist:", type="primary", key="s3_q_apply", on_click=_apply_q, args=(s3,))
+    got = st.session_state.get("s3_q_cats")
+    if got is not None:
+        if got:
+            st.success(f"Ticked {len(got)} categories in the screening table below. Now open the pages where you enter the data:")
+            pages = list(dict.fromkeys(ui_sector.WHERE[c] for c in got))
+            cc = st.columns(min(len(pages), 4) or 1)
+            for i, (sid, name) in enumerate(pages):
+                cc[i % len(cc)].button(f"Open {name}", key=f"qg_{sid}", on_click=nav._go_sub, args=(3, sid), use_container_width=True, icon=":material/arrow_forward:")
+        else:
+            st.info("No Yes answers yet, so nothing was ticked. Answer at least one question, or pick your sector below.")
+
+
+def render_framework(s3) -> None:
+    import ui_scope3
+    st.markdown('<div class="s3i-h">Step 2. Pick your reporting framework (optional)</div>', unsafe_allow_html=True)
+    ui_scope3._framework_picker(s3)
 
 
 def rungs_for(r: dict) -> tuple:
@@ -168,10 +251,9 @@ def render_chain(s3) -> None:
 
 
 def render_head(s3) -> None:
-    """Story intro, wizard header, step 1 (framework)."""
-    import ui_scope3
-    df = st.session_state.get("s3_screen_df")
-    ticked = bool(df is not None and (df["Relevant"].any() or df["Exclude"].any()))
-    st.markdown(CSS + STORY + _steps_html(True, bool(st.session_state.get("s3_sector")), ticked), unsafe_allow_html=True)
-    st.markdown('<div class="s3i-h">Step 1. Pick your framework</div>', unsafe_allow_html=True)
-    ui_scope3._framework_picker(s3)
+    """Story intro, 3-step header, quick guide and questions."""
+    ss = st.session_state
+    data_ok = any(ss.get(k) for k in ("s3_physical", "s3_spend", "s3_user"))
+    st.markdown(CSS + STORY + _steps_html(bool(ss.get("s3_q_cats")), data_ok), unsafe_allow_html=True)
+    render_guide()
+    render_questions(s3)

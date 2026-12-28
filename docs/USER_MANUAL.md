@@ -214,3 +214,12 @@ Factor lists start with factors for the country in the sidebar. If none are load
 - **Country factors**: bring an official factor table. The app checks it. Nothing is guessed.
 - **Product footprint**: kg CO2e for one unit of a product. Default numbers are labelled "average, not product-specific".
 - **Assurance pack** (Do more, Report): an Excel evidence file that lets a reviewer follow each total back to its source. It is not assurance.
+
+## Scope 3 in 4 simple steps
+
+1. **Answer the questions.** On Scope 3, "1. Screen", answer the ten yes or no questions and press "Tick categories from my answers".
+2. **Add your data.** Open each suggested page. Pick the item, type the amount and unit, press Add. If you only know the money spent, use the spend option.
+3. **Check what is left.** Green dots at the top mean done, grey means not yet. If you skip a category, write a short reason in the screening table.
+4. **Read your result.** Go to 5. Results, then Scope 3.
+
+What to gather first: yearly spend by supplier, flights and hotel nights, staff numbers and commute, freight tonnes and kilometres, waste tonnes by type, your Scope 1 and 2 numbers, and any leased assets, units sold or investments. Use the same year as Scope 1 and 2. Estimates are fine. Fuel you burn yourself is already Scope 1, so do not enter it again.

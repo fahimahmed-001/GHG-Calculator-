@@ -542,7 +542,7 @@ def test_scope3_start_section_category_picker_and_ladder():
     [b for b in at.button if b.key == "nav_s3"][0].click().run()
     assert not at.exception
     html_all = " ".join(m.value for m in at.markdown)
-    assert "Step 1. Pick your framework" in html_all and "Step 2. Pick your sector" in html_all and "Step 3. Screen your 15 categories" in html_all
+    assert "Step 1. Answer a few questions" in html_all and "Step 2. Pick your reporting framework" in html_all and "How it works: 4 simple steps" in html_all and "Step 3. Screen your 15 categories" in html_all
     assert "s3i-story" in html_all and "The 15 categories" in html_all
     [b for b in at.button if b.key == "cat_5"][0].click().run()
     assert not at.exception
@@ -568,3 +568,20 @@ def test_scope1_and_2_source_tiles_add_and_remove_lines():
     assert not at.exception and len(at.session_state["ln_ele"]) == 1
     [b for b in at.button if b.key == "del_ele_0"][0].click().run()
     assert len(at.session_state["ln_ele"]) == 0
+
+
+def test_quick_questions_tick_categories_and_open_pages():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    [r for r in at.radio if r.key == "q_travel"][0].set_value("Yes").run()
+    [r for r in at.radio if r.key == "q_waste"][0].set_value("Yes").run()
+    [r for r in at.radio if r.key == "q_sell"][0].set_value("No").run()
+    [c for c in at.checkbox if c.key == "q_mark_no"][0].check().run()
+    [b for b in at.button if b.key == "s3_q_apply"][0].click().run()
+    assert not at.exception
+    df = at.session_state["s3_screen_df"].set_index("Cat")
+    assert df.loc[6, "Relevant"] and df.loc[5, "Relevant"] and not df.loc[1, "Relevant"]
+    assert df.loc[10, "Exclude"] and "Does not apply" in df.loc[10, "Reason if excluded"] and not df.loc[1, "Exclude"]
+    [b for b in at.button if b.key == "qg_s3_trv"][0].click().run()
+    assert not at.exception

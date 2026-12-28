@@ -135,7 +135,8 @@ def panel_screen(s3: S3.S3Data) -> None:
         st.session_state["s3_screen_df"] = base
     ui_s3intro.render_head(s3)
     ui_s3intro.render_chain(s3)
-    st.markdown('<div class="s3i-h">Step 2. Pick your sector</div>', unsafe_allow_html=True)
+    ui_s3intro.render_framework(s3)
+    st.markdown('<div class="s3i-h">Or start from your sector (optional)</div>', unsafe_allow_html=True)
     import ui_sector
     ui_sector.render(s3)
     if nav.tiles_inline():
