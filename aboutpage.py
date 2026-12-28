@@ -43,7 +43,7 @@ def dev_card(creator: str, linkedin: str) -> None:
 <div><div class="k">DEVELOPED BY</div><div class="n">{creator}</div>
 <div class="r">&#127891; MSc in Sustainability Studies (2027), Texas State University</div>
 <div class="r">&#128187; BSc in Computer Science and Engineering, IUT, OIC.</div>
-<div class="r">&#128188; 9+ years in EHS, Sustainability, Supply Chain and Lean operations at multinational organizations.</div>
+<div class="r">&#128188; 9+ years of experience in EHS, Sustainability, Supply Chain and Lean operations at multinational organizations.</div>
 <div class="r">&#127942; Phi Kappa Phi and Alpha Chi Honor Societies; Graduate Merit Scholarship &amp; OIC Scholarship Recipient</div>
 <div class="r"><b>Research Focus:</b> Sustainability Challenges with Data Center Development in USA.</div>
 {li}</div></div>''', unsafe_allow_html=True)
