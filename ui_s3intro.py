@@ -62,22 +62,98 @@ def _steps_html(fw_ok: bool, sector_ok: bool, ticked: bool) -> str:
     return '<div class="s3i-steps">' + "".join(out) + "</div>"
 
 
-def _chain_html(cats: dict, rel: set, excl: set, sel: int | None) -> str:
-    def cell(c):
-        cls = "ex" if c in excl else ("rel" if c in rel else "")
-        if c == sel:
-            cls += " sel"
-        return f'<div class="s3i-cat {cls}" title="{html.escape(cats[c]["name"])}"><b>{c}</b>{html.escape(cats[c]["name"].split(" and ")[0][:14])}</div>'
+def rungs_for(r: dict) -> tuple:
+    """Which of the 4 ways apply to a category (from its methods in the CSV) and which one is the default."""
+    have = set()
+    for t in str(r["methods"]).split(";"):
+        t = t.strip()
+        if "supplier" in t:
+            have.add(0)
+        elif t in ("average-data", "fuel-based", "distance-based", "waste-type-specific"):
+            have.add(1)
+        elif t == "spend-based":
+            have.add(2)
+        elif t:
+            have.add(3)
+    d = {"spend-based": 2, "average-data": 1, "user-data": 3}.get(str(r["default_method"]), 1)
+    if d == 3:
+        have.add(3)
+    return have, d
+
+
+def ladder_html(have=None, default=None) -> str:
+    out = []
+    for i, (n, lab, bg, fg, w, _) in enumerate(LADDER):
+        if have is not None and i not in have:
+            bg, fg = "#f1f1f1", "#9aa59e"
+            lab = "not used here"
+        elif have is not None and i == default:
+            lab = "default"
+        out.append(f'<div class="s3i-rung" style="background:{bg};color:{fg};width:{w}"><span>{html.escape(n)}</span><span>{lab}</span></div>')
+    return '<div class="s3i-lad">' + "".join(out) + "</div>"
+
+
+def _pick(c: int) -> None:
+    st.session_state["s3_cat_sel"] = None if st.session_state.get("s3_cat_sel") == c else c
+
+
+def _chain_css(rel: set, excl: set, sel) -> str:
+    out = ["<style>.st-key-s3chain button{min-height:84px;white-space:normal;line-height:1.2;font-size:.95rem;padding:8px 10px;border-radius:12px;"
+           "background:#fff;color:#0b4a2d;border:1px solid #d3e8da;justify-content:flex-start;text-align:left}"
+           ".st-key-s3chain button p{font-size:.95rem;margin:0}"
+           ".st-key-s3you{display:flex;align-items:center;justify-content:center;height:100%;min-height:90px}"
+           ".s3i-youp{background:#0b4a2d;color:#fff;border-radius:999px;padding:14px 18px;font-weight:700;font-size:1.1rem}"
+           ".s3i-sidehead{font-weight:700;color:#0b4a2d;font-size:1rem;margin:0 0 4px}"
+           ".st-key-s3chain{background:#f3faf5;border:1px solid #d3e8da;border-radius:18px;padding:14px}"
+           "@media (max-width:700px){.st-key-s3chain button{min-height:64px}.st-key-s3you{min-height:50px}}</style>"]
+    css = []
+    for c in rel:
+        css.append(f".st-key-cat_{c} button{{background:#1f9d55 !important;color:#fff !important;border-color:#1f9d55 !important}}.st-key-cat_{c} button p{{color:#fff !important}}")
+    for c in excl:
+        css.append(f".st-key-cat_{c} button{{border-style:dashed !important;color:#7a8a80 !important;background:#f4f4f4 !important}}")
+    if sel:
+        css.append(f".st-key-cat_{sel} button{{outline:4px solid #0b4a2d !important;outline-offset:1px}}")
+    return out[0] + "<style>" + "".join(css) + "</style>"
+
+
+def render_chain(s3) -> None:
+    """One big box: upstream | You | downstream. Tap a category to see what it covers and which ways to calculate it apply."""
+    df = st.session_state.get("s3_screen_df")
+    rel = set(df.loc[df["Relevant"], "Cat"]) if df is not None else set()
+    excl = set(df.loc[df["Exclude"], "Cat"]) if df is not None else set()
+    cats = s3.categories
+    sel = st.session_state.get("s3_cat_sel")
+    st.markdown('<div class="s3i-h">The 15 categories</div><div class="s3i-leg">Tap a category to see what it covers and how to calculate it. '
+                'Green = ticked as relevant &middot; dashed = excluded &middot; white = not decided yet</div>' + _chain_css(rel, excl, sel), unsafe_allow_html=True)
     up = [c for c in cats if cats[c]["stream"] == "upstream"]
     dn = [c for c in cats if cats[c]["stream"] != "upstream"]
-    return (CSS and '<div class="s3i-chain"><div class="s3i-side"><b>Upstream: before you</b><div class="s3i-grid">' + "".join(cell(c) for c in up) + '</div></div>'
-            '<div class="s3i-you">You</div><div class="s3i-side"><b>Downstream: after you</b><div class="s3i-grid">' + "".join(cell(c) for c in dn) + '</div></div></div>'
-            '<div class="s3i-leg">Green = ticked as relevant &middot; dashed = excluded &middot; white = not decided yet</div>')
 
-
-def ladder_html() -> str:
-    return '<div class="s3i-lad">' + "".join(
-        f'<div class="s3i-rung" style="background:{bg};color:{fg};width:{w}"><span>{html.escape(n)}</span><span>{lab}</span></div>' for n, lab, bg, fg, w, _ in LADDER) + "</div>"
+    def side(col, items, title):
+        with col:
+            st.markdown(f'<div class="s3i-sidehead">{title}</div>', unsafe_allow_html=True)
+            cc = st.columns(2)
+            for i, c in enumerate(items):
+                cc[i % 2].button(f"{c}. {cats[c]['name']}", key=f"cat_{c}", on_click=_pick, args=(c,), use_container_width=True)
+    with st.container(key="s3chain"):
+        l, m, r = st.columns([10, 2, 10])
+        side(l, up, "Upstream: before you")
+        with m:
+            with st.container(key="s3you"):
+                st.markdown('<div class="s3i-youp">You</div>', unsafe_allow_html=True)
+        side(r, dn, "Downstream: after you")
+    if sel:
+        r = cats[sel]
+        have, d = rungs_for(r)
+        st.markdown(f'<div class="s3i-info"><b>{sel}. {html.escape(r["name"])}</b> ({html.escape(r["stream"])})<br>{html.escape(r["covers"])}<br>'
+                    f'<b>Data you need:</b> {html.escape(r["data_to_collect"])}<br><b>Ways to calculate it</b> (best to roughest). The app starts with the one marked default; you can change it per line.</div>'
+                    + ladder_html(have, d), unsafe_allow_html=True)
+    else:
+        with st.expander("Four ways to calculate any category (best to roughest)"):
+            st.markdown(ladder_html(), unsafe_allow_html=True)
+            for n, _, _, _, _, txt in LADDER:
+                st.markdown(f"**{n}**: {txt}")
+            st.caption("Which ways apply depends on the category: tap one above to see. Every line gets a data-quality score from 1 (best) to 5 (weakest). "
+                       "This is a simple scale for this app, not the full five-indicator matrix.")
 
 
 def render_head(s3) -> None:
@@ -88,27 +164,3 @@ def render_head(s3) -> None:
     st.markdown(CSS + STORY + _steps_html(True, bool(st.session_state.get("s3_sector")), ticked), unsafe_allow_html=True)
     st.markdown('<div class="s3i-h">Step 1. Pick your framework</div>', unsafe_allow_html=True)
     ui_scope3._framework_picker(s3)
-
-
-def render_chain(s3) -> None:
-    """Value-chain category picker with details (replaces the 15-row table)."""
-    df = st.session_state.get("s3_screen_df")
-    rel = set(df.loc[df["Relevant"], "Cat"]) if df is not None else set()
-    excl = set(df.loc[df["Exclude"], "Cat"]) if df is not None else set()
-    cats = s3.categories
-    st.markdown('<div class="s3i-h">The 15 categories</div>', unsafe_allow_html=True)
-    pick = st.pills("Tap a category to see what it covers", list(cats), format_func=lambda c: f"{c}. {cats[c]['name']}", selection_mode="single", key="s3_cat_pick")
-    st.markdown(_chain_html(cats, rel, excl, pick), unsafe_allow_html=True)
-    if pick:
-        r = cats[pick]
-        st.markdown(f'<div class="s3i-info"><b>{pick}. {html.escape(r["name"])}</b> ({html.escape(r["stream"])})<br>{html.escape(r["covers"])}<br>'
-                    f'<b>Data you need:</b> {html.escape(r["data_to_collect"])}<br><b>Methods:</b> {html.escape(r["methods"])}</div>', unsafe_allow_html=True)
-
-
-def render_methods() -> None:
-    st.markdown('<div class="s3i-h">Four ways to calculate (best to roughest)</div>', unsafe_allow_html=True)
-    st.markdown(ladder_html(), unsafe_allow_html=True)
-    with st.expander("What each way means"):
-        for n, _, _, _, _, txt in LADDER:
-            st.markdown(f"**{n}**: {txt}")
-        st.caption("Every line gets a data-quality score from 1 (best) to 5 (weakest). You can change it per line. This is a simple scale for this app, not the full five-indicator matrix.")

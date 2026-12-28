@@ -143,7 +143,7 @@ HERO = """
 </svg>
 <div class="txt">
   <h1>TraceCO2e</h1>
-  <p>Free carbon accounting, measuring, tracing and reporting tool for Scope 1, 2 and 3</p>
+  <p>Free carbon accounting, tracing and reporting tool for Scope 1, 2 and 3</p>
   <div class="chips"><span>200+ countries</span><span>1,800+ emission factors (Scope 1, 2 and 3)</span><span>40+ standards mapped</span></div>
 </div>
 </div>
