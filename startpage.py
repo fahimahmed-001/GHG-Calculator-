@@ -36,6 +36,10 @@ CSS = f"""<style>
 .tc-two .no {{background:#fffbeb; border-color:#f3dc9a;}} .tc-two .no h4 {{color:#7c4a03;}} .tc-two .no p {{margin:0; color:#5b3a02; font-size:1rem; font-weight:600;}}
 .tc-src {{display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 4px 0;}}
 .tc-src span {{background:#fff; border:1px solid {EDGE}; border-radius:10px; padding:7px 14px; font-weight:600; color:{INK}; font-size:.9rem;}}
+.tc-method {{display:flex; gap:12px; flex-wrap:wrap; margin-top:14px;}}
+.tc-method > div {{flex:1; min-width:260px; background:{INK}; color:#fff; border-radius:16px; padding:18px 22px;}}
+.tc-method h4 {{margin:0 0 8px 0; font-size:1.15rem; font-weight:800; letter-spacing:.02em; color:#9be7b8;}}
+.tc-method p {{margin:0; font-size:1.02rem; line-height:1.6;}}
 .tc-note {{font-size:.85rem; color:#4a6b58; margin:6px 0 0 0;}}
 div[class*="st-key-act_"] .stButton > button {{height:92px; border-radius:18px; font-size:1.1rem; font-weight:600; border:1.5px solid {EDGE}; background:#fff; color:{INK};}}
 div[class*="st-key-act_"] .stButton > button:hover {{border-color:{GREEN}; background:#f3fbf6;}}
@@ -115,7 +119,6 @@ def glance_html() -> str:
     tiles = "".join(f'<div style="background:{t.COL[k]}"><b>Scope {k}</b><span>{d}</span></div>'
                     for k, d in ((1, "What you burn"), (2, "What you buy"), (3, "Your value chain")))
     nums = "".join(f"<div><b>{a}</b><span>{b}</span></div>" for a, b in (("200+", "countries"), ("1,800+", "emission factors"), ("40+", "standards mapped")))
-    src = "".join(f"<span>{s}</span>" for s in ("US EPA", "UK DESNZ", "Australia NGA", "EEA", "Ember", "USEEIO", "IPCC"))
     does = "".join(f"<li>{x}</li>" for x in (
         "Calculates Scope 1, 2 and 3, with grid data for 200+ countries",
         "Shows the factor, source and standard behind every line",
@@ -126,9 +129,8 @@ def glance_html() -> str:
             f'<div class="tc-nums">{nums}</div></div><div class="tc-tiles">{tiles}</div>'
             f'<div class="tc-two"><div><h4>What it does</h4><ul>{does}</ul></div>'
             f'<div class="no"><h4>What it does not do</h4><p>It is not assured, verified or legal advice.</p></div></div>'
-            f'<div class="tc-h" style="margin-top:16px">Where the numbers come from</div><div class="tc-src">{src}</div>'
-            f'<p class="tc-note">Method: GHG Protocol Corporate, Scope 2 and Scope 3 standards, with IPCC AR5 or AR6 warming values. '
-            f'Frameworks mapped, each with a checklist: IFRS S2, ESRS, GRI, CDP, SBTi and California SB 253.</p>')
+            f'<div class="tc-method"><div><h4>Method</h4><p><b>GHG Protocol</b> Corporate Standard, Scope 2 Guidance and Scope 3 Standard, with <b>IPCC AR5 or AR6</b> warming values.</p></div>'
+            f'<div><h4>Standards and frameworks mapped</h4><p>Each one has a checklist in the app: <b>IFRS S2</b> · <b>ESRS</b> · <b>GRI</b> · <b>CDP</b> · <b>SBTi</b> · <b>California SB 253</b></p></div></div>')
 
 
 def render(S: dict, s3_total: float, has_data: bool, cars: float, s3) -> None:
@@ -148,3 +150,20 @@ def render(S: dict, s3_total: float, has_data: bool, cars: float, s3) -> None:
         cols[i % 3].button(name, icon=icon, key=f"sec_{i}", use_container_width=True, on_click=_pick_sector, args=(label, s3))
     st.markdown('<div class="tc-h" style="margin-top:18px">About this tool at a glance</div>', unsafe_allow_html=True)
     st.markdown(glance_html(), unsafe_allow_html=True)
+
+
+def progress_html(items: list, example: bool) -> str:
+    """items: (label, detail, done, colour). A slim bar for the whole page, one block per data step."""
+    done = sum(1 for _, _, d, _ in items if d)
+    pct = round(done / len(items) * 100)
+    segs = "".join(
+        f'<div class="pgseg"><div class="pgb" style="background:{c if d else "#dfe9e3"}"></div>'
+        f'<div class="pgl"><b style="color:{c if d else "#7a8f83"}">{"&#10003; " if d else ""}{html.escape(lab)}</b><span>{html.escape(det)}</span></div></div>'
+        for lab, det, d, c in items)
+    tag = " (example data)" if example else ""
+    return (f'<style>.pg{{background:#fff;border:1px solid {EDGE};border-radius:14px;padding:10px 16px 8px;margin:0 0 10px 0;}}'
+            f'.pgh{{display:flex;justify-content:space-between;font-size:.85rem;color:{INK};margin-bottom:6px;}}.pgh b{{font-weight:700;}}'
+            f'.pgr{{display:flex;gap:8px;}}.pgseg{{flex:1;min-width:0;}}.pgb{{height:8px;border-radius:4px;transition:background .4s;}}'
+            f'.pgl{{margin-top:4px;line-height:1.25;}}.pgl b{{display:block;font-size:.8rem;}}.pgl span{{font-size:.72rem;color:#5e7a6a;}}'
+            f'@media (max-width:700px){{.pgl span{{display:none;}}}}</style>'
+            f'<div class="pg"><div class="pgh"><b>Your data progress{tag}</b><b>{pct}% collected</b></div><div class="pgr">{segs}</div></div>')

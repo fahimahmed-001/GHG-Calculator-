@@ -82,6 +82,21 @@ def render(D, s3, creator: str, linkedin: str) -> None:
 """)
     st.caption("Factors checked against the published sources on 27 December 2026. EPA Hub 2025 is the latest version EPA lists. eGRID2023 is the latest data year on the EPA summary page.")
 
+    st.markdown("### How it was built")
+    st.write("TraceCO2e is a data-driven Python app. Every number comes from a published factor stored in a plain file, so the code does the maths and the data carries the evidence.")
+    st.markdown("""
+| Layer | What was used | What it does here |
+|---|---|---|
+| **Language and app** | Python 3 and Streamlit | The calculation engine and every page, tab and button |
+| **Data** | About 18 CSV files, read with pandas | Emission factors, warming values, standards map and country data, each row with its source, table and link |
+| **Calculation** | Plain Python modules, one per scope and feature | Scope 1, 2 and 3 engines, bulk upload, supplier requests, target tracker, product footprint and consistency checks |
+| **Reports and files** | openpyxl, python-docx, Pillow | Excel exports and assurance pack, Word reports, shareable picture cards |
+| **Charts and visuals** | Streamlit and Altair charts, inline SVG, custom HTML and CSS | The animated banner, scope colours, donut chart, progress bar and mobile menu |
+| **Quality checks** | pytest and Streamlit AppTest (180 automated tests) | Checks calculations, units, data files and page behaviour on every change |
+| **Automation** | Git, GitHub and GitHub Actions | Version history and an automatic test run on every push |
+| **Hosting** | Streamlit Community Cloud | Free public hosting that redeploys from GitHub |
+| **Development approach** | AI-assisted coding with Anthropic's Claude, directed and reviewed by the developer | Faster building, while factors are entered only from published sources and then tested |
+""")
     st.markdown("### Developer")
     img = base64.b64encode((pathlib.Path(__file__).parent / "assets" / "developer.jpg").read_bytes()).decode()
     li = f'<a class="li" href="{linkedin}" target="_blank">Connect on LinkedIn</a>' if linkedin else ""

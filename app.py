@@ -248,6 +248,7 @@ st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(scopeui.CSS, unsafe_allow_html=True)
 st.markdown(polish.hero_variant(theme.HERO, bool(st.session_state.get("night_banner", False))), unsafe_allow_html=True)
 
+_PROG = st.empty()
 _P = nav.render()
 tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
 tab_res, tab_whatif = _P["res"], _P["whatif"]
@@ -504,6 +505,20 @@ with _P["res_s1"]:
 with _P["res_s2"]:
     scopeui.results_scope(2, S, inv, S3INV)
 
+# ----------------------------------------------------------------- live progress bar
+_n1 = sum(1 for l in inv.lines if l.basis == "scope1")
+_n2 = sum(1 for l in inv.lines if l.basis == "scope2_location")
+_sdf = st.session_state.get("s3_screen_df")
+_screened = bool(_sdf is not None and (_sdf["Relevant"].any() or _sdf["Exclude"].any()))
+_n3 = len(S3INV.lines)
+import startpage as _sp
+_PROG.markdown(_sp.progress_html([
+    ("Scope 1", f"{_n1} line{'s' if _n1 != 1 else ''}", _n1 > 0, scopeui.COL[1]),
+    ("Scope 2", f"{_n2} line{'s' if _n2 != 1 else ''}", _n2 > 0, scopeui.COL[2]),
+    ("Scope 3 screening", "categories chosen" if _screened else "not started", _screened, scopeui.COL[3]),
+    ("Scope 3 data", f"{_n3} line{'s' if _n3 != 1 else ''}", _n3 > 0, scopeui.COL[3]),
+], bool(examples)), unsafe_allow_html=True)
+
 # ----------------------------------------------------------------- start here
 with tab_start:
     n1 = sum(1 for l in inv.lines if l.basis == "scope1")
@@ -520,11 +535,6 @@ with tab_start:
     import startpage
     startpage.render(S, S3INV.summary["total_t"], bool(inv.lines), _cars, _S3D)
     st.markdown(_FLOW, unsafe_allow_html=True)
-    st.markdown("### Your progress")
-    done = sum([bool(n1), bool(n2), bool(inv.lines)])
-    st.progress(done / 3, text=f"{done} of 3 steps done")
-    st.markdown(f"{'✅' if n1 else '⬜'} Add fuel or leaks ({n1})   {'✅' if n2 else '⬜'} Add electricity or heat ({n2})   {'✅' if inv.lines else '⬜'} See results")
-
     if not inv.lines:
         empty_state("Nothing here yet", "Add your first fuel or bill, or load the example to see how it works.", "es_start")
     else:

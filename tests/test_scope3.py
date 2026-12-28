@@ -523,3 +523,17 @@ def test_start_page_buttons_and_sector_picker():
     [b for b in at2.button if b.key == "nav_s0"][0].click().run()
     [b for b in at2.button if b.key == "act_ex"][0].click().run()
     assert at2.session_state["nav_step"] == 4 and not at2.exception
+
+
+def test_progress_bar_on_every_page_and_start_cleanup():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert not at.exception
+    txt = " ".join(m.value for m in at.markdown)
+    assert "Your data progress" in txt and "collected" in txt
+    assert "### Your progress" not in txt and "Where the numbers come from" not in txt
+    assert "Method" in txt and "Standards and frameworks mapped" in txt
+    [b for b in at.button if b.key == "nav_s2"][0].click().run()
+    assert "Your data progress" in " ".join(m.value for m in at.markdown)
+    at.sidebar.toggle(key="ex_toggle").set_value(False).run()
+    assert "0% collected" in " ".join(m.value for m in at.markdown)
