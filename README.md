@@ -1,6 +1,6 @@
 # TraceCO2e
 
-**Free carbon accounting, tracing and reporting tool for Scope 1, 2 and 3.** 200+ countries · 1,800+ emission factors (Scope 1, 2 and 3) · 40+ standards mapped
+**Free carbon accounting, tracing and reporting tool for Scope 1, 2 and 3.** 200+ countries · 1,800+ emission factors · 40+ standards mapped
 
 **[Open the live calculator](https://calculate-ghg.streamlit.app/)** · [User manual](docs/USER_MANUAL.md)
 

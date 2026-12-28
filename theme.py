@@ -10,7 +10,7 @@ CSS = """
 .hero > svg {position:absolute; left:0; top:0; width:100%; height:100%;}
 [data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a, .stMarkdown h3 a {display:none !important;}
 .hero h1 svg, .hero .txt svg {display:none !important;}
-.hero .txt {position:relative; padding:44px 48px; max-width:58%;}
+.hero .txt {position:relative; padding:44px 48px; max-width:52%;}
 .hero h1 {margin:0; padding:0; font-size:4.2rem; font-weight:800; letter-spacing:-1px; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
 .hero p {margin:.6rem 0 0 0; font-size:1.4rem; line-height:1.4; color:#e4f7ea;}
 .hero .chips span {display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
@@ -132,6 +132,7 @@ HERO = """
   <g class="cloud" fill="#ffffff" opacity=".22"><ellipse cx="980" cy="120" rx="50" ry="12"/><ellipse cx="1020" cy="112" rx="30" ry="10"/></g>
   <path d="M0 215 Q220 170 440 205 T840 198 T1200 188 L1200 260 L0 260Z" fill="#1c7f55"/>
   <path d="M0 240 Q280 205 540 235 T1200 225 L1200 260 L0 260Z" fill="#14633f"/>
+  <g transform="translate(1200 260) scale(1.3) translate(-1200 -260)">
   <rect x="837.125" y="96" width="5.75" height="118" fill="#f2fff6"/><g transform="translate(840 96) scale(1.15)"><g class="blade " fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
   <rect x="922.625" y="122" width="4.75" height="96" fill="#f2fff6"/><g transform="translate(925 122) scale(0.95)"><g class="blade b2" fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
   <rect x="988.05" y="144" width="3.9000000000000004" height="78" fill="#f2fff6"/><g transform="translate(990 144) scale(0.78)"><g class="blade b3" fill="#f2fff6"><path d="M0 0 L-3 -46 L3 -46Z M0 0 L40 22 L36 27Z M0 0 L-40 22 L-36 27Z"/></g></g>
@@ -140,11 +141,12 @@ HERO = """
     <path d="M1062 224 L1048 246 M1082 224 L1068 246 M1102 224 L1090 246 M1051 235 L1119 235" stroke="#cfe8ff" stroke-width="1"/>
     <polygon points="1134,252 1206,252 1220,230 1148,230" fill="#1b4f8a" stroke="#cfe8ff" stroke-width="2"/>
   </g>
+  </g>
 </svg>
 <div class="txt">
   <h1>TraceCO2e</h1>
   <p>Free carbon accounting, tracing and reporting tool for Scope 1, 2 and 3</p>
-  <div class="chips"><span>200+ countries</span><span>1,800+ emission factors (Scope 1, 2 and 3)</span><span>40+ standards mapped</span></div>
+  <div class="chips"><span>200+ countries</span><span>1,800+ emission factors</span><span>40+ standards mapped</span></div>
 </div>
 </div>
 """
