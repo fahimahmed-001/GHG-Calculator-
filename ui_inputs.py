@@ -20,8 +20,9 @@ SCOPE1 = [("stat", "local_fire_department", "Fuel burned", "Boilers, generators,
 SCOPE2 = [("ele", "bolt", "Electricity", "From the grid"), ("stm", "factory", "Steam and heat", "From a network")]
 
 CSS = """<style>
-[class*="st-key-srctiles"] button{min-height:74px;border-radius:14px;border:1px solid #d3e8da;background:#fff;color:#0b4a2d;font-weight:600;white-space:normal}
-[class*="st-key-srctiles"] button p{font-size:1rem}
+[class*="st-key-srctiles"] button{min-height:78px;border-radius:14px;border:2px solid #cfe3d6 !important;background:#fff !important;color:#0b4a2d !important;font-weight:600;white-space:normal}
+[class*="st-key-srctiles"] button *{color:#0b4a2d !important;font-size:1.02rem !important;white-space:normal !important}
+[class*="st-key-srctiles"] button:hover{border-color:#1f9d55 !important;background:#f3faf5 !important}
 .in-sel{background:#e6f6ec !important;border:2px solid #1f9d55 !important}
 .in-form{background:#f3faf5;border:1px solid #d3e8da;border-radius:16px;padding:6px 14px 10px;margin:8px 0}
 .in-h{font-weight:700;color:#0b4a2d;font-size:1.1rem;margin:8px 0 2px}
@@ -108,7 +109,8 @@ def _pick(step: int, src: str) -> None:
 
 def _tiles(step: int, items: list) -> str:
     sel = st.session_state.get(f"in_src_{step}", items[0][0])
-    css = f".st-key-src{step}_{sel} button{{background:#e6f6ec !important;border:2px solid #1f9d55 !important}}"
+    css = (f".st-key-src{step}_{sel} button{{background:#0b4a2d !important;border:2px solid #0b4a2d !important}}"
+           f".st-key-src{step}_{sel} button *{{color:#fff !important;font-weight:700 !important}}")
     st.markdown(CSS + f"<style>{css}</style>", unsafe_allow_html=True)
     with st.container(key=f"srctiles{step}"):
         cols = st.columns(len(items))
