@@ -408,8 +408,7 @@ def test_industry_pack_ticks_relevant_categories():
     at = AppTest.from_file(APP, default_timeout=90).run()
     [b for b in at.button if b.key == "nav_s3"][0].click().run()
     [b for b in at.button if b.key == "sub_s3_scr"][0].click().run() if any(b.key == "sub_s3_scr" for b in at.button) else None
-    sel = [s for s in at.selectbox if s.key == "s3_pack_sel"][0]
-    sel.select("Steel").run()
+    [p for p in at.get("pills") if p.key == "s3_sector"][0].set_value("Steel").run()
     [b for b in at.button if b.key == "s3_pack_apply"][0].click().run()
     df = at.session_state["s3_screen_df"]
     assert not at.exception
@@ -513,10 +512,7 @@ def test_start_page_buttons_and_sector_picker():
     assert not at.exception
     txt = " ".join(m.value for m in at.markdown)
     assert "200+" in txt and "It is not assured, verified or legal advice." in txt and "CO2 + CH4 + N2O" not in txt
-    [b for b in at.button if b.key == "sec_1"][0].click().run()      # Logistics and transport
-    assert not at.exception
-    df = at.session_state["s3_screen_df"]
-    assert set(df.loc[df["Relevant"], "Cat"]) == {1, 3, 4}
+    assert not any((b.key or "").startswith("sec_") for b in at.button)
     at2 = AppTest.from_file(APP, default_timeout=120).run()
     [b for b in at2.button if b.key == "act_own"][0].click().run()
     assert at2.session_state["nav_step"] == 1 and not at2.exception

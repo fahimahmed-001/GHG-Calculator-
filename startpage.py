@@ -8,7 +8,6 @@ import streamlit as st
 
 import nav
 import scopeui
-import sector3
 
 INK, GREEN, MINT, EDGE = "#0b4a2d", "#1f9d55", "#e6f6ec", "#d3e8da"
 
@@ -49,14 +48,6 @@ div[class*="st-key-sec_"] .stButton > button:hover {{border-color:{GREEN}; backg
 @media (max-width:700px) {{.tc-total .v {{font-size:2.4rem;}} .tc-hero p {{font-size:1.1rem;}}}}
 </style>"""
 
-SECTORS = [("Real estate and offices", ":material/apartment:", "Real estate (Building owners)"),
-           ("Logistics and transport", ":material/local_shipping:", "Transport services"),
-           ("Manufacturing (capital goods)", ":material/precision_manufacturing:", "Capital goods"),
-           ("Food, beverage and tobacco", ":material/restaurant:", "Food, beverage and tobacco"),
-           ("Construction", ":material/construction:", "Construction (Construction contractors)"),
-           ("Chemicals", ":material/science:", "Chemicals")]
-
-
 def donut_svg(vals: dict) -> str:
     tot = sum(max(v, 0) for v in vals.values())
     r = "15.9155"
@@ -84,20 +75,6 @@ def donut_card(vals: dict) -> str:
     lg = "".join(f'<div><i style="background:{scopeui.COL[k]}"></i>Scope {k}: {max(vals[k], 0) / tot * 100:.0f}%</div>' for k in (1, 2, 3)) if tot > 0 else \
         '<div>No data yet</div>'
     return f'<div class="tc-card tc-donut"><div>{donut_svg(vals)}</div><div class="lg"><div class="tc-h" style="margin:0">Share of all three scopes</div>{lg}</div></div>'
-
-
-def _pick_sector(label: str, s3) -> None:
-    import pandas as pd
-    pk = next(p for p in sector3.load_packs() if p["label"] == label)
-    if "s3_screen_df" not in st.session_state:
-        st.session_state["s3_screen_df"] = pd.DataFrame([{"Cat": c, "Name": r["name"], "Relevant": False, "Size": False, "Influence": False, "Risk": False,
-                                                          "Stakeholders": False, "Outsourced": False, "Exclude": False, "Reason if excluded": ""} for c, r in s3.categories.items()])
-    df0 = st.session_state["s3_screen_df"].copy()
-    df0["Relevant"] = df0["Cat"].isin(pk["cats"]) | df0["Relevant"]
-    st.session_state["s3_screen_df"] = df0
-    st.session_state["s3_screen_n"] = st.session_state.get("s3_screen_n", 0) + 1
-    st.session_state["s3_pack_used"] = pk["label"]
-    nav._go_sub(3, "s3_scr")
 
 
 def _go_example() -> None:
@@ -144,10 +121,6 @@ def render(S: dict, s3_total: float, has_data: bool, cars: float, s3) -> None:
     c1.button("Try the example", icon=":material/play_circle:", key="act_ex", use_container_width=True, on_click=_go_example)
     c2.button("Use my own numbers", icon=":material/edit:", key="act_own", use_container_width=True, on_click=_go_own)
     c3.button("Learn the basics", icon=":material/school:", key="act_learn", use_container_width=True, on_click=_go_learn)
-    st.markdown('<div class="tc-h" style="margin-top:18px">Start from your sector</div><p class="tc-sub">One click ticks the Scope 3 categories CDP lists for that sector and opens the screening page. It is a starting point; you can change every tick.</p>', unsafe_allow_html=True)
-    cols = st.columns(3)
-    for i, (name, icon, label) in enumerate(SECTORS):
-        cols[i % 3].button(name, icon=icon, key=f"sec_{i}", use_container_width=True, on_click=_pick_sector, args=(label, s3))
     st.markdown('<div class="tc-h" style="margin-top:18px">About this tool at a glance</div>', unsafe_allow_html=True)
     st.markdown(glance_html(), unsafe_allow_html=True)
 

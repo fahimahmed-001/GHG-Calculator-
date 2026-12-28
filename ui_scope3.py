@@ -124,22 +124,8 @@ def panel_screen(s3: S3.S3Data) -> None:
                           "Stakeholders": False, "Outsourced": False, "Exclude": False, "Reason if excluded": ""} for c, r in s3.categories.items()])
     if "s3_screen_df" not in st.session_state:
         st.session_state["s3_screen_df"] = base
-    packs = sector3.load_packs()
-    pc1, pc2 = st.columns([3, 1])
-    pick = pc1.selectbox("Industry starter pack (optional)", [p["label"] for p in packs], index=None, placeholder="Choose your sector", key="s3_pack_sel",
-                         help="Ticks the categories CDP lists as relevant for the sector. You can change every tick afterwards.")
-    if pc2.button("Apply pack", key="s3_pack_apply", disabled=pick is None, icon=":material/checklist:"):
-        pk = next(p for p in packs if p["label"] == pick)
-        df0 = st.session_state["s3_screen_df"].copy()
-        df0["Relevant"] = df0["Cat"].isin(pk["cats"]) | df0["Relevant"]
-        st.session_state["s3_screen_df"] = df0
-        st.session_state["s3_screen_n"] = st.session_state.get("s3_screen_n", 0) + 1
-        st.session_state["s3_pack_used"] = pk["label"]
-    if pick:
-        pk = next(p for p in packs if p["label"] == pick)
-        st.caption(f"CDP lists categories {', '.join(str(c) for c in pk['cats'])} for this sector (CDP technical note, section {pk['section']}). "
-                   "It was written for CDP's high-impact sectors from 2021 response data and is a starting point, not a rule. "
-                   "Categories are only ticked, never excluded.")
+    import ui_sector
+    ui_sector.render(s3)
     edited = st.data_editor(st.session_state["s3_screen_df"], hide_index=True, width="stretch", key=f"s3_screen_editor_{st.session_state.get('s3_screen_n', 0)}",
                             disabled=["Cat", "Name"], column_config={"Cat": st.column_config.NumberColumn(width="small"),
                                                                     "Reason if excluded": st.column_config.TextColumn(width="large")})
