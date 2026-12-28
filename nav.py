@@ -57,6 +57,22 @@ def active_panel() -> str:
     return st.session_state.get(f"nav_sub_{step}", SUBS[step][0][0])
 
 
+def tiles_inline() -> bool:
+    """On the Scope 3 Screen page the sub-page tiles are drawn inside the page, after the sector picker."""
+    return st.session_state.get("nav_step", 0) == 3 and active_panel() == "s3_scr"
+
+
+def render_tiles(step: int) -> None:
+    items = SUBS[step]
+    items = items if len(items) > 1 else []
+    with st.container(key="subtiles"):
+        for row in range(0, len(items), 5):
+            chunk = items[row:row + 5]
+            cs = st.columns(5)
+            for c, (sid, icon, label) in zip(cs, chunk):
+                c.button(label, icon=f":material/{icon}:", key=f"sub_{sid}", on_click=_go_sub, args=(step, sid), use_container_width=True)
+
+
 def css(active: str, step: int) -> str:
     # hide the keyed panel AND its wrapper: an empty wrapper still adds a flex gap, which showed as a huge blank space
     out = [f".st-key-p_{p} {{display:none;}} [data-testid=\"stLayoutWrapper\"]:has(> .st-key-p_{p}) {{display:none;}}" for p in ALL_PANELS if p != active]
@@ -84,14 +100,8 @@ def render() -> dict:
         st.selectbox("Go to step", labels, key="nav_mobile", on_change=_go_mobile, label_visibility="collapsed")
     if step in SUBS:
         st.caption(HINTS[step])
-        items = SUBS[step]
-        items = items if len(items) > 1 else []
-        with st.container(key="subtiles"):
-            for row in range(0, len(items), 5):
-                chunk = items[row:row + 5]
-                cs = st.columns(5)
-                for c, (sid, icon, label) in zip(cs, chunk):
-                    c.button(label, icon=f":material/{icon}:", key=f"sub_{sid}", on_click=_go_sub, args=(step, sid), use_container_width=True)
+        if not tiles_inline():
+            render_tiles(step)
     head = st.container(key="scope_head")
     panels = {p: st.container(key=f"p_{p}") for p in ALL_PANELS}
     panels["_head"] = head

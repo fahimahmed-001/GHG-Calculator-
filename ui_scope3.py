@@ -11,6 +11,7 @@ import actions3
 import supplier3
 import target3
 import factorload3
+import nav
 import sector3
 import pcf3
 import consist3
@@ -150,6 +151,9 @@ def panel_screen(s3: S3.S3Data) -> None:
         st.session_state["s3_screen_df"] = base
     import ui_sector
     ui_sector.render(s3)
+    if nav.tiles_inline():
+        st.markdown('<div class="sg-h" style="font-size:1.3rem">Go to a Scope 3 page</div>', unsafe_allow_html=True)
+        nav.render_tiles(3)
     edited = st.data_editor(st.session_state["s3_screen_df"], hide_index=True, width="stretch", key=f"s3_screen_editor_{st.session_state.get('s3_screen_n', 0)}",
                             disabled=["Cat", "Name"], column_config={"Cat": st.column_config.NumberColumn(width="small"),
                                                                     "Reason if excluded": st.column_config.TextColumn(width="large")})
