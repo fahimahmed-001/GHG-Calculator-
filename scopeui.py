@@ -176,8 +176,9 @@ div[class*="st-key-chip_"] .stButton > button {border-radius:999px; font-size:.7
 @media (max-width: 760px) {
   .scopehead {flex-direction:column; align-items:flex-start;} .scopehead .sh-r {text-align:left;}
   .st-key-nav_desktop {display:block !important;}
-  .st-key-nav_desktop [data-testid="stHorizontalBlock"] {flex-wrap:nowrap !important; overflow-x:auto; scroll-snap-type:x mandatory; gap:6px !important;}
-  .st-key-nav_desktop [data-testid="stColumn"] {flex:0 0 38% !important; min-width:38% !important; scroll-snap-align:start;}
+  .st-key-nav_desktop [data-testid="stHorizontalBlock"] {flex-wrap:wrap !important; gap:6px !important;}
+  .st-key-nav_desktop [data-testid="stColumn"] {flex:0 0 calc(33.33% - 6px) !important; min-width:calc(33.33% - 6px) !important; width:auto !important;}
+  div[class*="st-key-nav_s"] .stButton > button {height:44px; font-size:.82rem; padding:0 6px; clip-path:none; border-radius:10px;}
   .st-key-nav_mobile_box {display:none !important;}
 }
 </style>"""
