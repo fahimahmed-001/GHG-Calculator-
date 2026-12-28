@@ -499,17 +499,8 @@ with tab_start:
     c2.markdown("**Scope 2**\n\nWhat you buy: electricity, steam and heat.")
     c3.markdown("**Scope 3**\n\nEverything else in your value chain: purchases, travel, freight, waste, products.")
 
-    st.markdown("### About the developer")
-    import base64, pathlib
-    _img = base64.b64encode((pathlib.Path(__file__).parent / "assets" / "developer.jpg").read_bytes()).decode()
-    _li = (f'<a class="li" href="{LINKEDIN_URL}" target="_blank">Connect on LinkedIn</a>' if LINKEDIN_URL else "")
-    st.markdown(f'''<div class="devcard"><img src="data:image/jpeg;base64,{_img}" alt="Fahim Ahmed"/>
-<div><div class="k">DEVELOPED BY</div><div class="n">{CREATOR_NAME}</div>
-<div class="r">&#127891; MSc student in Sustainability Studies, Texas State University</div>
-<div class="r">&#128187; BSc in Computer Science and Engineering</div>
-<div class="r">&#128188; 9+ years in EHS, sustainability, supply chain and lean operations across multinational organizations</div>
-{_li}</div></div>''', unsafe_allow_html=True)
-    st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
+    import aboutpage as _ab
+    _ab.dev_card(CREATOR_NAME, LINKEDIN_URL)
 
 with tab_learn:
     import learn

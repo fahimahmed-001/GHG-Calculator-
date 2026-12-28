@@ -34,6 +34,22 @@ def status_counts(D, s3) -> dict:
             "frameworks": len(s3.frameworks)}
 
 
+def dev_card(creator: str, linkedin: str) -> None:
+    """Developer card shared by the Start and About pages."""
+    img = base64.b64encode((pathlib.Path(__file__).parent / "assets" / "developer.jpg").read_bytes()).decode()
+    li = f'<a class="li" href="{linkedin}" target="_blank">Connect on LinkedIn</a>' if linkedin else ""
+    st.markdown("### About the developer")
+    st.markdown(f'''<div class="devcard"><img src="data:image/jpeg;base64,{img}" alt="{creator}"/>
+<div><div class="k">DEVELOPED BY</div><div class="n">{creator}</div>
+<div class="r">&#127891; MSc in Sustainability Studies (2027), Texas State University</div>
+<div class="r">&#128187; BSc in Computer Science and Engineering, IUT, OIC.</div>
+<div class="r">&#128188; 9+ years in EHS, Sustainability, Supply Chain and Lean operations at multinational organizations.</div>
+<div class="r">&#127942; Phi Kappa Phi and Alpha Chi Honor Societies; Graduate Merit Scholarship &amp; OIC Scholarship Recipient</div>
+<div class="r"><b>Research Focus:</b> Sustainability Challenges with Data Center Development in USA.</div>
+{li}</div></div>''', unsafe_allow_html=True)
+    st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
+
+
 def render(D, s3, creator: str, linkedin: str) -> None:
     c = status_counts(D, s3)
     st.subheader("About this calculator")
@@ -97,22 +113,11 @@ def render(D, s3, creator: str, linkedin: str) -> None:
 | **Hosting** | Streamlit Community Cloud | Free public hosting that redeploys from GitHub |
 | **Development approach** | AI-assisted coding with Anthropic's Claude, directed and reviewed by the developer | Faster building, while factors are entered only from published sources and then tested |
 """)
-    st.markdown("### Developer")
-    img = base64.b64encode((pathlib.Path(__file__).parent / "assets" / "developer.jpg").read_bytes()).decode()
-    li = f'<a class="li" href="{linkedin}" target="_blank">Connect on LinkedIn</a>' if linkedin else ""
-    st.markdown(f'''<div class="devcard"><img src="data:image/jpeg;base64,{img}" alt="{creator}"/>
-<div><div class="k">DEVELOPED BY</div><div class="n">{creator}</div>
-<div class="r">&#127891; MSc in Sustainability Studies (2027), Texas State University</div>
-<div class="r">&#128187; BSc in Computer Science and Engineering</div>
-<div class="r">&#128188; 9+ years in EHS, sustainability, ESG, supply chain and lean operations at multinational organizations, across the USA, UK, Bangladesh, Indonesia, Nigeria and Saudi Arabia</div>
-<div class="r">&#9989; Global certified EHS and sustainability auditor; NEBOSH IGC, OSHA 30-Hour General Industry</div>
-<div class="r">&#127942; Phi Kappa Phi and Alpha Chi honor societies; Graduate Merit Scholarship recipient</div>
-{li}</div></div>''', unsafe_allow_html=True)
-    st.caption("Code on GitHub: github.com/fahimahmed-001/GHG-Calculator-")
-
     st.markdown("### Improvement plan: next phases")
     st.caption("A plan, not a promise. Order and scope may change with feedback.")
     for title, what, dep in NEXT:
         with st.expander(title):
             st.write(what)
             st.caption(f"Depends on: {dep}")
+
+    dev_card(creator, linkedin)

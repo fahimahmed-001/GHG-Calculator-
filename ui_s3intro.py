@@ -186,12 +186,12 @@ def _chain_css(rel: set, excl: set, sel) -> str:
             ".st-key-s3up{background:#eef8f1;border-radius:14px;padding:10px}"
             ".st-key-s3dn{background:#e8f3f2;border-radius:14px;padding:10px}"
             ".st-key-s3chain button{min-height:78px;height:auto;padding:10px 12px;border-radius:12px;background:#fff;color:#0b4a2d;"
-            "border:1.5px solid #cfe3d6;justify-content:flex-start;text-align:left}"
+            "border:1.5px solid #cfe3d6;justify-content:center;text-align:center}"
             ".st-key-s3chain button p,.st-key-s3chain button div{white-space:normal !important;overflow:visible !important;text-overflow:clip !important;"
-            "text-align:left;font-size:1rem !important;line-height:1.25 !important;margin:0;font-weight:500}"
+            "text-align:center !important;justify-content:center;width:100%;word-break:normal !important;overflow-wrap:normal !important;hyphens:none !important;font-size:.98rem !important;line-height:1.25 !important;margin:0;font-weight:500}"
             ".st-key-s3chain button:hover{border-color:#1f9d55;background:#f7fcf9}"
-            ".st-key-s3you{display:flex;align-items:center;justify-content:center;min-height:100px}"
-            ".s3i-youp{background:#0b4a2d;color:#fff;border-radius:999px;padding:12px 22px;font-weight:700;font-size:1.1rem}"
+            ".st-key-s3you{display:flex;align-items:center;justify-content:center;width:100%}"
+            ".s3i-youp{background:#0b4a2d;color:#fff;border-radius:999px;padding:14px 26px;font-weight:700;font-size:1.15rem;white-space:nowrap;word-break:keep-all;text-align:center}"
             ".s3i-sidehead{font-weight:700;color:#0b4a2d;font-size:1.05rem;margin:0 0 6px}"
             ".s3i-lg{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px;font-size:.85rem;color:#0b4a2d}"
             ".s3i-lg span{border-radius:999px;padding:3px 12px;border:1.5px solid #cfe3d6;background:#fff}"
@@ -229,7 +229,7 @@ def render_chain(s3) -> None:
                     mark = "\u2713 " if c in rel else ("\u2715 " if c in excl else "")
                     cc[i % 2].button(f"{mark}{c}. {cats[c]['name']}", key=f"cat_{c}", on_click=_pick, args=(c,), use_container_width=True)
     with st.container(key="s3chain"):
-        l, m, r = st.columns([10, 2, 10])
+        l, m, r = st.columns([9, 2.4, 9], vertical_alignment="center")
         side(l, up, "Upstream: before you", "s3up")
         with m:
             with st.container(key="s3you"):
@@ -253,7 +253,6 @@ def render_chain(s3) -> None:
 def render_head(s3) -> None:
     """Story intro, 3-step header, quick guide and questions."""
     ss = st.session_state
-    data_ok = any(ss.get(k) for k in ("s3_physical", "s3_spend", "s3_user"))
-    st.markdown(CSS + STORY + _steps_html(bool(ss.get("s3_q_cats")), data_ok), unsafe_allow_html=True)
+    st.markdown(CSS + STORY, unsafe_allow_html=True)
     render_guide()
     render_questions(s3)
