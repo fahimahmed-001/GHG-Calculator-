@@ -45,7 +45,11 @@ div[class*="st-key-act_"] .stButton > button:hover {{border-color:{GREEN}; backg
 .st-key-act_ex .stButton > button {{background:{GREEN}; color:#fff; border-color:{GREEN};}} .st-key-act_ex .stButton > button:hover {{background:{INK}; color:#fff;}}
 div[class*="st-key-sec_"] .stButton > button {{height:64px; border-radius:14px; background:{MINT}; border:1px solid {EDGE}; color:{INK}; font-weight:600;}}
 div[class*="st-key-sec_"] .stButton > button:hover {{border-color:{GREEN}; background:#fff;}}
-@media (max-width:700px) {{.tc-total .v {{font-size:2.4rem;}} .tc-hero p {{font-size:1.1rem;}}}}
+@media (max-width:700px) {{.tc-total {{min-height:0; padding:18px 18px;}} .tc-total .v {{font-size:2.4rem;}} .tc-hero {{padding:16px;}} .tc-hero p {{font-size:1.05rem;}}
+  .tc-nums {{flex-wrap:nowrap; gap:6px;}} .tc-nums div {{min-width:0; padding:10px 4px;}} .tc-nums b {{font-size:1.35rem;}} .tc-nums span {{font-size:.72rem;}}
+  .tc-tiles {{gap:6px;}} .tc-tiles div {{min-width:0; padding:10px 10px;}} .tc-tiles b {{font-size:.95rem;}} .tc-tiles span {{font-size:.72rem;}}
+  .tc-two > div {{min-width:0; padding:14px;}} .tc-method > div {{min-width:0; padding:14px 16px;}} .tc-donut {{gap:12px; padding:14px;}}
+  div[class*="st-key-act_"] .stButton > button {{height:60px; font-size:1rem;}}}}
 </style>"""
 
 def donut_svg(vals: dict) -> str:

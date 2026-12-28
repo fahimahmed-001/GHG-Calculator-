@@ -15,7 +15,7 @@ CSS = """
 .hero p {margin:.6rem 0 0 0; font-size:1.4rem; line-height:1.4; color:#e4f7ea;}
 .hero .chips span {display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
   color:#fff; border-radius:999px; padding:7px 18px; margin:18px 10px 0 0; font-size:1rem; font-weight:600;}
-@media (max-width:760px){.hero .txt{max-width:100%; padding:28px 22px;} .hero h1{font-size:2.8rem;} .hero p{font-size:1.1rem;}}
+@media (max-width:760px){.hero{min-height:0;} .hero > svg{opacity:.3;} .hero .txt{max-width:100%; padding:24px 20px;} .hero h1{font-size:2.6rem;} .hero p{font-size:1.05rem;} .hero .chips span{font-size:.8rem; padding:4px 12px; margin:10px 6px 0 0;}}
 @keyframes spin {to {transform: rotate(360deg);}}
 .blade {transform-origin: 0 0; animation: spin 7s linear infinite;}
 .blade.b2 {animation-duration: 9s;} .blade.b3 {animation-duration: 6s;}

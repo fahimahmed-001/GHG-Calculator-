@@ -249,6 +249,19 @@ st.markdown(theme.CSS, unsafe_allow_html=True)
 st.markdown(scopeui.CSS, unsafe_allow_html=True)
 st.markdown(polish.hero_variant(theme.HERO, bool(st.session_state.get("night_banner", False))), unsafe_allow_html=True)
 
+if not st.session_state.get("_sb_checked"):
+    st.session_state["_sb_checked"] = True
+    import streamlit.components.v1 as _components
+    _components.html('''<script>
+    const p = window.parent;
+    if (p && p.innerWidth < 768) {
+      let n = 0;
+      const t = setInterval(() => {
+        const b = p.document.querySelector('[data-testid="stSidebarCollapseButton"] button') || p.document.querySelector('[data-testid="stSidebarCollapseButton"]');
+        if (b) { b.click(); clearInterval(t); } else if (++n > 40) { clearInterval(t); }
+      }, 250);
+    }
+    </script>''', height=0)
 _PROG = st.empty()
 _P = nav.render()
 tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
