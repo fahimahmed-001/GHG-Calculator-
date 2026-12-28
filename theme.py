@@ -10,7 +10,7 @@ CSS = """
 .hero > svg {position:absolute; left:0; top:0; width:100%; height:100%;}
 [data-testid="stHeaderActionElements"], .stMarkdown h1 a, .stMarkdown h2 a, .stMarkdown h3 a {display:none !important;}
 .hero h1 svg, .hero .txt svg {display:none !important;}
-.hero .txt {position:relative; padding:44px 48px; max-width:62%;}
+.hero .txt {position:relative; padding:44px 48px; max-width:58%;}
 .hero h1 {margin:0; padding:0; font-size:4.2rem; font-weight:800; letter-spacing:-1px; text-shadow:0 2px 6px rgba(0,0,0,.25); line-height:1.15; color:#fff;}
 .hero p {margin:.6rem 0 0 0; font-size:1.4rem; line-height:1.4; color:#e4f7ea;}
 .hero .chips span {display:inline-block; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35);
@@ -120,14 +120,14 @@ table.rt .shr {min-width:110px;} .pb {height:8px; border-radius:4px; background:
 
 HERO = """
 <div class="hero">
-<svg viewBox="0 0 1200 260" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax slice">
+<svg viewBox="0 -280 1200 540" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMaxYMax slice">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b4a2d"/><stop offset="1" stop-color="#2aa876"/></linearGradient>
     <radialGradient id="sun"><stop offset="0" stop-color="#fff6b0"/><stop offset="1" stop-color="#ffd54a"/></radialGradient>
   </defs>
-  <rect width="1200" height="260" fill="url(#sky)"/>
-  <circle cx="1110" cy="68" r="66" fill="#ffe27a" opacity=".22"/>
-  <circle cx="1110" cy="68" r="36" fill="url(#sun)"/>
+  <rect x="0" y="-280" width="1200" height="540" fill="url(#sky)"/>
+  <circle cx="1110" cy="20" r="66" fill="#ffe27a" opacity=".22"/>
+  <circle cx="1110" cy="20" r="36" fill="url(#sun)"/>
   <g class="cloud" fill="#ffffff" opacity=".3"><ellipse cx="760" cy="50" rx="60" ry="15"/><ellipse cx="810" cy="42" rx="38" ry="13"/></g>
   <g class="cloud" fill="#ffffff" opacity=".22"><ellipse cx="980" cy="120" rx="50" ry="12"/><ellipse cx="1020" cy="112" rx="30" ry="10"/></g>
   <path d="M0 215 Q220 170 440 205 T840 198 T1200 188 L1200 260 L0 260Z" fill="#1c7f55"/>
