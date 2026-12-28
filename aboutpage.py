@@ -92,7 +92,7 @@ def render(D, s3, creator: str, linkedin: str) -> None:
 | **Calculation** | Plain Python modules, one per scope and feature | Scope 1, 2 and 3 engines, bulk upload, supplier requests, target tracker, product footprint and consistency checks |
 | **Reports and files** | openpyxl, python-docx, Pillow | Excel exports and assurance pack, Word reports, shareable picture cards |
 | **Charts and visuals** | Streamlit and Altair charts, inline SVG, custom HTML and CSS | The animated banner, scope colours, donut chart, progress bar and mobile menu |
-| **Quality checks** | pytest and Streamlit AppTest (180 automated tests) | Checks calculations, units, data files and page behaviour on every change |
+| **Quality checks** | pytest and Streamlit AppTest (180+ automated tests) | Checks calculations, units, data files and page behaviour on every change |
 | **Automation** | Git, GitHub and GitHub Actions | Version history and an automatic test run on every push |
 | **Hosting** | Streamlit Community Cloud | Free public hosting that redeploys from GitHub |
 | **Development approach** | AI-assisted coding with Anthropic's Claude, directed and reviewed by the developer | Faster building, while factors are entered only from published sources and then tested |

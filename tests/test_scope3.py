@@ -534,3 +534,18 @@ def test_progress_bar_on_every_page_and_start_cleanup():
     assert "Your data progress" in " ".join(m.value for m in at.markdown)
     at.sidebar.toggle(key="ex_toggle").set_value(False).run()
     assert "0% collected" in " ".join(m.value for m in at.markdown)
+
+
+def test_scope3_start_section_category_picker_and_ladder():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [b for b in at.button if b.key == "nav_s3"][0].click().run()
+    assert not at.exception
+    html_all = " ".join(m.value for m in at.markdown)
+    assert "Step 1. Pick your framework" in html_all and "Step 2. Pick your sector" in html_all and "Step 3. Screen your 15 categories" in html_all
+    assert "s3i-lad" in html_all and "s3i-chain" in html_all and "s3i-story" in html_all
+    pills = [p for p in at.get("button_group") if p.key == "s3_cat_pick"]
+    assert pills
+    pills[0].set_value(5).run()
+    assert not at.exception
+    assert "Data you need" in " ".join(m.value for m in at.markdown)

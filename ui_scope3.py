@@ -128,32 +128,23 @@ def _framework_picker(s3: S3.S3Data) -> None:
 
 
 def panel_screen(s3: S3.S3Data) -> None:
-    st.subheader("Scope 3: start here")
-    st.write("Scope 3 is everything else in your value chain: what you buy, how people travel, what happens to your waste and products. "
-             "There are 15 categories. You do not have to calculate all of them, but you must say which ones you left out and why.")
-    _framework_picker(s3)
-    with st.expander("The 15 categories in plain words", expanded=False):
-        df = pd.DataFrame([{"Cat": c, "Name": r["name"], "Side": r["stream"], "What it covers": r["covers"], "Data you need": r["data_to_collect"],
-                            "Methods": r["methods"]} for c, r in s3.categories.items()])
-        st.dataframe(df, hide_index=True, width="stretch")
-    with st.expander("Four ways to calculate (best to roughest)", expanded=False):
-        st.markdown("1. **Supplier-specific**: the supplier gives you a footprint per unit (you type it in, with its source).\n"
-                    "2. **Average-data**: your physical activity (km, tonnes, nights) times a published average factor.\n"
-                    "3. **Spend-based**: money spent times a published factor per dollar. Quick but rough.\n"
-                    "4. **Your own data**: for categories with no free default factors (Cats 8 and 10 to 15) you bring your own factor and its source.\n\n"
-                    "Every line gets a data-quality score from 1 (best) to 5 (weakest). Defaults: supplier-specific 2, average-data 3, spend-based 4, your own data 3. You can change a score per line. "
-                    "This is a simple scale for this app, not the full five-indicator matrix.")
-    st.markdown("**Screen your 15 categories.** Tick *Relevant* for each category that matters, and the reasons (size, influence, risk, stakeholders, outsourced). "
-                "If you leave one out, tick *Exclude* and write the reason.")
+    import ui_s3intro
     base = pd.DataFrame([{"Cat": c, "Name": r["name"], "Relevant": False, "Size": False, "Influence": False, "Risk": False,
                           "Stakeholders": False, "Outsourced": False, "Exclude": False, "Reason if excluded": ""} for c, r in s3.categories.items()])
     if "s3_screen_df" not in st.session_state:
         st.session_state["s3_screen_df"] = base
+    ui_s3intro.render_head(s3)
+    ui_s3intro.render_chain(s3)
+    ui_s3intro.render_methods()
+    st.markdown('<div class="s3i-h">Step 2. Pick your sector</div>', unsafe_allow_html=True)
     import ui_sector
     ui_sector.render(s3)
     if nav.tiles_inline():
-        st.markdown('<div class="sg-h" style="font-size:1.3rem">Go to a Scope 3 page</div>', unsafe_allow_html=True)
+        st.markdown('<div class="s3i-h">Go to a Scope 3 page</div>', unsafe_allow_html=True)
         nav.render_tiles(3)
+    st.markdown('<div class="s3i-h">Step 3. Screen your 15 categories</div>', unsafe_allow_html=True)
+    st.markdown("Tick *Relevant* for each category that matters, and the reasons (size, influence, risk, stakeholders, outsourced). "
+                "If you leave one out, tick *Exclude* and write the reason.")
     edited = st.data_editor(st.session_state["s3_screen_df"], hide_index=True, width="stretch", key=f"s3_screen_editor_{st.session_state.get('s3_screen_n', 0)}",
                             disabled=["Cat", "Name"], column_config={"Cat": st.column_config.NumberColumn(width="small"),
                                                                     "Reason if excluded": st.column_config.TextColumn(width="large")})
