@@ -183,7 +183,8 @@ with st.sidebar:
                            help="Sets which fuel, grid and vehicle factors you can pick. All countries are listed; some use generic IPCC defaults.")
     gwp_version = st.segmented_control("GWP values (100-year)", ["AR6", "AR5"], default="AR6", key="gwp_seg",
                                        help="GWP = how much warming a gas causes compared with CO2. GHG Protocol recommends the latest values (AR6). Some US programs still use AR5.") or "AR6"
-    examples = st.toggle("Start with example data", value=True, key="ex_toggle", help="Switch off to clear the example rows. The example numbers are made up.")
+    examples = st.toggle("Start with example data", value=False, key="ex_toggle", on_change=ui_scope3.on_example_toggle,
+                         help="Fills Scope 1, 2 and 3 with made-up example numbers (US factors). Switch off to clear everything and start blank.")
     night = st.toggle("Night banner", value=False, key="night_banner", help="Switch the top banner to a night sky.")
     tips_on = st.toggle("Show beginner tips", value=True, help="Blue help boxes that explain each step in plain words.")
 
@@ -233,7 +234,7 @@ def tip(text: str) -> None:
 
 
 def _load_example() -> None:
-    st.session_state["ex_toggle"] = True
+    ui_scope3.set_example(True)
 
 
 def empty_state(title: str, text: str, key: str) -> None:

@@ -9,8 +9,11 @@ from streamlit.testing.v1 import AppTest  # noqa: E402
 APP = str(Path(__file__).resolve().parents[1] / "app.py")
 
 
-def _app():
-    return AppTest.from_file(APP, default_timeout=60).run()
+def _app(example=True):
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    if example:
+        at.sidebar.toggle(key="ex_toggle").set_value(True).run()
+    return at
 
 
 def test_app_runs_with_example_data():
@@ -37,9 +40,7 @@ def test_whatif_full_certificates_zero_market_based():
 
 
 def test_no_example_data_shows_warning_not_error():
-    at = _app()
-    box = [c for c in at.toggle if c.label == "Start with example data"][0]
-    box.set_value(False).run()
+    at = _app(example=False)
     assert not at.exception
     assert any("Nothing here yet" in m.value for m in at.markdown)
 
@@ -100,3 +101,16 @@ def test_country_switch_to_australia_and_singapore():
         assert not at.exception and not at.error
         res = [m.value for m in at.metric if m.label == "Result (kg CO2e)"]
         assert res == [expect]
+
+
+def test_site_starts_blank_and_example_fills_all_scopes():
+    at = _app(example=False)
+    assert not at.exception and at.toggle(key="ex_toggle").value is False
+    assert at.session_state["s3_physical"] == [] and at.session_state["s3_spend"] == []
+    assert {m.label: m.value for m in at.metric}["Scope 1 (t CO2e)"] in ("0.00", "0", "0.0", "0.0000")
+    at.sidebar.toggle(key="ex_toggle").set_value(True).run()
+    assert not at.exception
+    assert at.session_state["s3_physical"] and at.session_state["s3_spend"] and at.session_state["s3_screen_df"]["Relevant"].any()
+    assert {m.label: m.value for m in at.metric}["Scope 1 (t CO2e)"] == "29.91"
+    at.sidebar.toggle(key="ex_toggle").set_value(False).run()
+    assert at.session_state["s3_physical"] == [] and not at.session_state["s3_screen_df"]["Relevant"].any()

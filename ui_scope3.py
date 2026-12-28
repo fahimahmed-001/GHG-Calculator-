@@ -31,6 +31,30 @@ def init_state() -> None:
     st.session_state.setdefault("s3_edit_n", 0)
 
 
+def clear_all() -> None:
+    """Back to a blank Scope 3 inventory."""
+    for k in STATE_KEYS.values():
+        st.session_state[k] = []
+    st.session_state["s3_edit_n"] = st.session_state.get("s3_edit_n", 0) + 1
+    for k in ("s3_screen_df", "s3_pack_used", "s3_pack_done", "s3_sector", "s3_activity"):
+        st.session_state.pop(k, None)
+    st.session_state["s3_screen_n"] = st.session_state.get("s3_screen_n", 0) + 1
+
+
+def set_example(on: bool) -> None:
+    """Example data on or off for Scope 1, 2 and 3. The example uses US factors, so the country is set to the US."""
+    st.session_state["ex_toggle"] = bool(on)
+    if on:
+        st.session_state["country_sel"] = "US"
+        load_example()
+    else:
+        clear_all()
+
+
+def on_example_toggle() -> None:
+    set_example(bool(st.session_state.get("ex_toggle")))
+
+
 def screening_from_state() -> dict:
     df = st.session_state.get("s3_screen_df")
     out = {}

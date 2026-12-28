@@ -78,12 +78,14 @@ def donut_card(vals: dict) -> str:
 
 
 def _go_example() -> None:
-    st.session_state["ex_toggle"] = True
+    import ui_scope3
+    ui_scope3.set_example(True)
     nav._go_step(4)
 
 
 def _go_own() -> None:
-    st.session_state["ex_toggle"] = False
+    import ui_scope3
+    ui_scope3.set_example(False)
     nav._go_step(1)
 
 
