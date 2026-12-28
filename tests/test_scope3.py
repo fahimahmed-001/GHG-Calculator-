@@ -548,3 +548,23 @@ def test_scope3_start_section_category_picker_and_ladder():
     assert not at.exception
     txt = " ".join(m.value for m in at.markdown)
     assert "Data you need" in txt and "s3i-lad" in txt
+
+
+def test_scope1_and_2_source_tiles_add_and_remove_lines():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(APP, default_timeout=90).run()
+    [b for b in at.button if b.key == "nav_s1"][0].click().run()
+    assert not at.exception
+    [n for n in at.number_input if n.key == "f_stat_amt"][0].set_value(1000.0).run()
+    assert any("Result for this entry" in m.value for m in at.markdown)           # live result before adding
+    [b for b in at.button if b.key == "add_stat"][0].click().run()
+    assert not at.exception and len(at.session_state["ln_stat"]) == 1
+    assert any("in-card" in m.value for m in at.markdown)
+    [b for b in at.button if b.key == "src1_ref"][0].click().run()
+    assert [n for n in at.number_input if n.key == "f_ref_amt"]
+    [b for b in at.button if b.key == "nav_s2"][0].click().run()
+    [n for n in at.number_input if n.key == "f_ele_kwh"][0].set_value(50000.0).run()
+    [b for b in at.button if b.key == "add_ele"][0].click().run()
+    assert not at.exception and len(at.session_state["ln_ele"]) == 1
+    [b for b in at.button if b.key == "del_ele_0"][0].click().run()
+    assert len(at.session_state["ln_ele"]) == 0

@@ -16,6 +16,7 @@ import calc
 import export
 import nav
 import polish
+import ui_inputs
 import scope3 as S3mod
 import ui_scope3
 import scopeui
@@ -379,126 +380,58 @@ with tab_quick:
     elif amt == 0:
         st.caption("Type an amount above zero to see a result.")
 
-# ----------------------------------------------------------------- Scope 1 inputs
+# ----------------------------------------------------------------- Scope 1 and 2 inputs (source tiles, short form, line cards)
+def frame_of(sec: str, rows: list) -> pd.DataFrame:
+    cols = ui_inputs.COLS[sec]
+    return frame(cols, [[r.get(c) for c in cols] for r in rows])
+
+
+def engine_rows(sec: str, rows: list) -> list:
+    df = frame_of(sec, rows)
+    if sec == "stat":
+        return rows_from(df, STAT, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"})
+    if sec == "mob":
+        return rows_from(df, MOB, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"})
+    if sec == "ref":
+        return rows_from(df, REFR, "Gas", "gas_id", {"Label": "label", "Amount": "amount", "Unit": "unit"})
+    if sec == "veh":
+        return [dict(r, use_latest=st.session_state.get("in_use_latest", True)) for r in rows_from(df, VEH, "Vehicle type", "vehicle_id", {
+            "Label": "label", "Model year": "model_year", "Miles": "miles", "Own CH4 (g/mile)": "ch4_g_per_mile", "Own N2O (g/mile)": "n2o_g_per_mile"})]
+    if sec == "ele":
+        return rows_from(df, REGION, "Grid region", "region_id", {
+            "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh", "Supplier-specific kWh": "supplier_kwh",
+            "Supplier rate (kg CO2e/MWh)": "supplier_rate", "Residual mix rate (kg CO2e/MWh)": "residual_rate", "Use residual mix for the rest": "use_residual_mix"})
+    return [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit")),
+             "factor_id": HEAT.get(r.get("Heat source")) if r.get("Heat source") else None} for r in rows]
+
+
+_SECKEY = {"stat": "stationary", "mob": "mobile", "ref": "refrigerants", "veh": "vehicles", "ele": "electricity", "stm": "steam"}
+
+
+def _preview(sec: str, row: dict) -> tuple:
+    inv1 = calc.calculate_inventory({"country": country, _SECKEY[sec]: engine_rows(sec, [row])}, gwp_version)
+    ls = [l for l in inv1.lines if l.basis != "scope2_market"]
+    note = ls[0].factor_note if ls else ""
+    src = f" Source: {ls[0].source}." if ls and ls[0].source else ""
+    return sum(l.co2e_t for l in ls), (note + src).strip(), [m for _, _, m in inv1.errors]
+
+
+ui_inputs.sync(k, examples, IS_US)
+_IN_CTX = {"D": D, "STAT": STAT, "MOB": MOB, "REFR": REFR, "VEH": VEH, "VEH_LATEST": VEH_LATEST, "REGION": REGION, "HEAT": HEAT, "HAS_STEAM": HAS_STEAM,
+           "HAS_RESIDUAL": HAS_RESIDUAL, "IS_US": IS_US, "CNAME": CNAME, "FUEL_UNITS": FUEL_UNITS, "MASS_UNITS": MASS_UNITS, "STEAM_UNITS": STEAM_UNITS,
+           "tip": tip, "preview": _preview}
 with tab_in1:
     st.caption("Boilers, vehicles and refrigerants.")
     factors_note("Scope 1", extra="refrigerant and gas GWPs: GHG Protocol GWP table (Aug 2024), IPCC AR5/AR6")
-    st.subheader("Fuel burned in equipment (boilers, generators, furnaces)")
-    tip("Find the amount on your fuel or gas bill. Use the unit written on the bill. Add a row with the + at the bottom of the table. "
-        "Click a cell to change it. Select a row and press Delete to remove it.")
-    st.caption("Enter each fuel on its own row. Natural gas and fuel oils also accept mmBtu, therm or GJ.")
-    df_stat = frame({"Label": "object", "Fuel": "object", "Amount": "float64", "Unit": "object"},
-                    [["EXAMPLE boiler", "Natural gas", 50000.0, "scf"]] if examples and IS_US else [])
-    stat = st.data_editor(df_stat, num_rows="dynamic", key=f"stat{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium", help="Any name that helps you recognise the row."),
-        "Fuel": st.column_config.SelectboxColumn(options=list(_opts(STAT)), required=True, width="large"),
-        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
-        "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS, required=True, width="small")})
+    ui_inputs.panel_scope1(_IN_CTX)
 
-    st.subheader("Fuel burned in company vehicles and aircraft")
-    st.caption("This table gives CO2, which comes from the fuel burned. CH4 and N2O come from the miles driven: use the vehicle miles table below.")
-    df_mob = frame({"Label": "object", "Fuel": "object", "Amount": "float64", "Unit": "object"},
-                   [["EXAMPLE fleet", "Diesel fuel (vehicles)", 2000.0, "gallon"]] if examples and IS_US else [])
-    mob = st.data_editor(df_mob, num_rows="dynamic", key=f"mob{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium"),
-        "Fuel": st.column_config.SelectboxColumn(options=list(_opts(MOB)), required=True, width="large"),
-        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
-        "Unit": st.column_config.SelectboxColumn(options=FUEL_UNITS[:6], required=True, width="small")})
-
-    st.subheader("Vehicle miles: CH4 and N2O")
-    tip("Road vehicles also release small amounts of methane (CH4) and nitrous oxide (N2O). EPA publishes these per mile, by vehicle type and model year. "
-        "Enter the miles driven. Do not enter the fuel here again: CO2 already comes from the fuel table above.")
-    if VEH:
-        st.caption(f"Table values are for gasoline vehicles, model years 2015 to {VEH_LATEST} (EPA Hub 2025, Table 3). "
-                   "For diesel, older or other vehicles, type your own CH4 and N2O factors (g per mile) in the last two columns.")
-    else:
-        st.caption(f"No vehicle CH4 and N2O table is loaded for {CNAME} yet. Type your own factors (g per mile) in the last two columns.")
-    use_latest = st.checkbox(f"Use the latest table year for newer vehicles", value=True,
-                             help="The EPA table stops at the latest year it lists. Untick to get an error for newer model years instead.")
-    df_veh = frame({"Label": "object", "Vehicle type": "object", "Model year": "float64", "Miles": "float64",
-                    "Own CH4 (g/mile)": "float64", "Own N2O (g/mile)": "float64"}, [])
-    veh = st.data_editor(df_veh, num_rows="dynamic", key=f"veh{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium"),
-        "Vehicle type": st.column_config.SelectboxColumn(options=list(_opts(VEH)), required=True, width="large"),
-        "Model year": st.column_config.NumberColumn(min_value=1950, max_value=2100, step=1, format="%d", width="small"),
-        "Miles": st.column_config.NumberColumn(min_value=0.0, format="%.1f", width="medium"),
-        "Own CH4 (g/mile)": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="small",
-                                                          help="Optional. Fill both own columns to override the table."),
-        "Own N2O (g/mile)": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="small")})
-
-    st.subheader("Refrigerant, SF6 and PFC leaks")
-    tip("Refrigerant is the cooling gas in air conditioners and chillers. Enter how much was added back to the machine during the year "
-        "(the technician's service report shows this). That amount is assumed to be what leaked out.")
-    st.caption("Mass balance method. PFCs are in the list. Ozone-depleting gases (CFCs and HCFCs such as R-22) can be entered too: "
-               "they are shown on their own line and are not added to Scope 1.")
-    df_ref = frame({"Label": "object", "Gas": "object", "Amount": "float64", "Unit": "object"},
-                   [["EXAMPLE chiller top-up", "R-410A (blend: 50% HFC-32 / 50% HFC-125)", 3.0, "kg"]] if examples and IS_US else [])
-    ref = st.data_editor(df_ref, num_rows="dynamic", key=f"ref{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium"),
-        "Gas": st.column_config.SelectboxColumn(options=list(REFR), required=True, width="large"),
-        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
-        "Unit": st.column_config.SelectboxColumn(options=MASS_UNITS, required=True, width="small")})
-
-# ----------------------------------------------------------------- Scope 2 inputs
 with tab_in2:
     st.caption("Power, steam and heat you buy.")
     factors_note("Scope 2")
-    st.subheader("Purchased electricity")
-    tip("Use the kWh on your electricity bill and pick the grid region where the building is. The first three columns are enough. "
-        "The last four columns are optional and only change the market-based number.")
-    st.caption("Location-based uses the average grid factor for the region. For market-based, fill the optional columns: "
-               "kWh covered by qualifying certificates or contracts (counted as zero), kWh with a supplier-specific rate, and a residual mix rate for the rest.")
-    df_el = frame({"Label": "object", "Grid region": "object", "kWh": "float64",
-                   "Certificate kWh (counted as 0)": "float64", "Supplier-specific kWh": "float64",
-                   "Supplier rate (kg CO2e/MWh)": "float64", "Residual mix rate (kg CO2e/MWh)": "float64",
-                   "Use residual mix for the rest": "bool"},
-                  [["EXAMPLE head office", "eGRID ERCT - ERCOT All", 1_200_000.0, None, None, None, None, False]] if examples and IS_US else [])
-    ele = st.data_editor(df_el, num_rows="dynamic", key=f"ele{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium"),
-        "Grid region": st.column_config.SelectboxColumn(options=list(_opts(REGION)), required=True, width="large"),
-        "kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
-        "Certificate kWh (counted as 0)": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
-        "Supplier-specific kWh": st.column_config.NumberColumn(min_value=0.0, format="%.2f", width="medium"),
-        "Supplier rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
-        "Residual mix rate (kg CO2e/MWh)": st.column_config.NumberColumn(min_value=0.0, width="medium"),
-        "Use residual mix for the rest": st.column_config.CheckboxColumn(width="medium")})
-    if HAS_RESIDUAL:
-        st.caption("Tick the last box to fill the rest of your kWh with the published residual mix for this country "
-                   "(AIB 2025 in Europe, which counts direct CO2 only and can be lower than CO2e; the national NGA value in Australia). "
-                   "A rate you type in the residual mix column wins over the published value.")
-
-    st.subheader("Purchased steam or heat from a network")
-    if HAS_STEAM and IS_US:
-        st.caption("Uses the EPA default for steam and heat (natural gas boiler at 80% efficiency). Use your supplier's factor if you have one.")
-    elif HAS_STEAM:
-        st.caption("Pick the type of heat plant behind your network. These are generic European defaults (EN 15316-4-5, CO2 only). "
-                   "Your heat supplier's own factor is better if you have one.")
-    else:
-        st.caption(f"No default steam or heat factor is loaded for {CNAME} yet, so rows here will show an error.")
-    df_st = frame({"Label": "object", "Heat source": "object", "Amount": "float64", "Unit": "object"}, [])
-    stm = st.data_editor(df_st, num_rows="dynamic", key=f"stm{k}", width="stretch", column_config={
-        "Label": st.column_config.TextColumn(width="medium"),
-        "Heat source": st.column_config.SelectboxColumn(options=list(_opts(HEAT)), required=False, width="large"),
-        "Amount": st.column_config.NumberColumn(min_value=0.0, format="%.4f", width="medium"),
-        "Unit": st.column_config.SelectboxColumn(options=STEAM_UNITS, required=True, width="small")})
+    ui_inputs.panel_scope2(_IN_CTX)
 
 # ----------------------------------------------------------------- calculate
-inputs = {
-    "country": country,
-    "stationary": rows_from(stat, STAT, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
-    "mobile": rows_from(mob, MOB, "Fuel", "fuel_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
-    "refrigerants": rows_from(ref, REFR, "Gas", "gas_id", {"Label": "label", "Amount": "amount", "Unit": "unit"}),
-    "vehicles": [dict(r, use_latest=use_latest) for r in rows_from(veh, VEH, "Vehicle type", "vehicle_id", {
-        "Label": "label", "Model year": "model_year", "Miles": "miles",
-        "Own CH4 (g/mile)": "ch4_g_per_mile", "Own N2O (g/mile)": "n2o_g_per_mile"})],
-    "electricity": rows_from(ele, REGION, "Grid region", "region_id", {
-        "Label": "label", "kWh": "kwh", "Certificate kWh (counted as 0)": "re_kwh",
-        "Supplier-specific kWh": "supplier_kwh", "Supplier rate (kg CO2e/MWh)": "supplier_rate",
-        "Residual mix rate (kg CO2e/MWh)": "residual_rate", "Use residual mix for the rest": "use_residual_mix"}),
-    "steam": [{"label": clean(r.get("Label")), "amount": clean(r.get("Amount")), "unit": clean(r.get("Unit")),
-               "factor_id": HEAT.get(r.get("Heat source")) if r.get("Heat source") else None}
-              for r in stm.to_dict("records")],
-}
+inputs = {"country": country, **{_SECKEY[_s]: engine_rows(_s, ui_inputs.rows(_s)) for _s in _SECKEY}}
 inv = calc.calculate_inventory(inputs, gwp_version)
 S = inv.summary
 with _P["s3_res"]:
