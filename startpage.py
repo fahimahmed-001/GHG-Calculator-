@@ -94,7 +94,7 @@ def _go_own() -> None:
 
 
 def _go_learn() -> None:
-    nav._go_sub(5, "learn")
+    nav._go_sub(6, "learn")
 
 
 def glance_html() -> str:

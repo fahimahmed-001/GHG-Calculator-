@@ -196,6 +196,7 @@ The **Start here** tab has the full searchable glossary and a four-question quiz
 
 - Read the **Standards** tab to see how this connects to GHG Protocol, GRI, IFRS S2 and ESRS.
 - Open **Data and sources** to see every factor and its link.
+- Step 7, Learn, has the basics and ten short hands-on micro-courses (gases and CO2e, boundaries, the three scopes, unit traps, Scope 2 two ways, Scope 3 screening, data quality, base-year recalculation, frameworks, targets). Each takes about 5 to 7 minutes. Copy the progress code to pick up where you left off, because the app has no accounts.
 - Want to learn more? The GHG Protocol website (ghgprotocol.org) has free guides, and EPA's Emission Factors Hub (epa.gov) is the source for the US factors used here.
 
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-STEPS = ["Start", "Scope 1", "Scope 2", "Scope 3", "Results", "Do more"]
+STEPS = ["Start", "Scope 1", "Scope 2", "Scope 3", "Results", "Do more", "Learn"]
 # step index -> list of (id, material icon, label)
 SUBS = {
     1: [("in1", "local_fire_department", "Fuel and leaks"), ("quick", "bolt", "Quick try")],
@@ -18,13 +18,15 @@ SUBS = {
         ("s3_res", "insights", "Scope 3"), ("whatif", "tune", "What-if")],
     5: [("plan", "savings", "Plan cuts"), ("track", "timeline", "Track years"), ("sites", "factory", "Many sites"),
         ("cmp", "public", "Compare countries"), ("rep", "description", "Report"), ("std", "verified", "Standards and data"),
-        ("learn", "school", "Learn"), ("about", "info", "About")],
+        ("about", "info", "About")],
+    6: [("learn", "school", "Basics"), ("crs", "menu_book", "Micro-courses")],
 }
 HINTS = {1: "Fuel burnt on site, company vehicles and leaks. Start with Quick try if you just want to see how it works.",
          2: "Electricity, steam, heat or cooling you buy.",
          3: "Everything outside your own sites: travel, freight, waste, purchases and more. Start with Screen.",
          4: "Your totals, one scope at a time. Scopes are shown side by side and never added together.",
-         5: "Extra tools. You do not need these to get your answer."}
+         5: "Extra tools. You do not need these to get your answer.",
+         6: "Learn the basics, then try ten short hands-on micro-courses."}
 SCOPE_COL = {1: "#166534", 2: "#0f766e", 3: "#65a30d"}
 ALL_PANELS = ["start"] + [i for lst in SUBS.values() for i, _, _ in lst]
 

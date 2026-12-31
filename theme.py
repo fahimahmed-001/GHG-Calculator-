@@ -50,7 +50,7 @@ CSS = """
 .live .ls {display:flex; justify-content:space-between; font-size:.72rem; color:#4a6b58; margin-top:4px;}
 [data-testid="stSidebar"] [data-testid="stPills"] button {border-radius:999px;}
 /* custom navigation */
-.st-key-nav_s0, .st-key-nav_s1, .st-key-nav_s2, .st-key-nav_s3 {margin-left:-6px;}
+.st-key-nav_s0, .st-key-nav_s1, .st-key-nav_s2, .st-key-nav_s3, .st-key-nav_s4, .st-key-nav_s5 {margin-left:-6px;}
 div[class*="st-key-nav_s"] .stButton > button {border:0; border-radius:0; height:50px; background:#eef3ef; color:#5e5e5e; font-size:1rem;
   clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%); box-shadow:none;}
 div[class*="st-key-nav_s"] .stButton > button:hover {filter:brightness(.96); color:#0b4a2d;}

@@ -268,7 +268,7 @@ _P = nav.render()
 tab_start, tab_quick, tab_in1, tab_in2 = _P["start"], _P["quick"], _P["in1"], _P["in2"]
 tab_res, tab_whatif = _P["res"], _P["whatif"]
 tab_plan, tab_track, tab_sites, tab_cmp, tab_rep = _P["plan"], _P["track"], _P["sites"], _P["cmp"], _P["rep"]
-tab_std, tab_learn, tab_about = _P["std"], _P["learn"], _P["about"]
+tab_std, tab_learn, tab_about, tab_crs = _P["std"], _P["learn"], _P["about"], _P["crs"]
 
 # ----------------------------------------------------------------- Scope 3
 ui_scope3.init_state()
@@ -506,6 +506,10 @@ with tab_learn:
     import learn
     _fw = pd.DataFrame([{"Framework": f["name"], "What it expects for Scope 3": f["scope3_expectation"]} for f in _S3D.frameworks.values()])
     learn.render(D, _S3D, _fw, GLOSSARY, QUIZ)
+
+with tab_crs:
+    import courses
+    courses.render(D)
 
 # ----------------------------------------------------------------- results
 with tab_res:

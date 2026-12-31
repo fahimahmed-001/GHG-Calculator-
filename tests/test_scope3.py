@@ -498,7 +498,11 @@ def test_about_learn_standards_pages_render():
     assert not any(sid == "data" for lst in nav.SUBS.values() for sid, _, _ in lst)
     at = AppTest.from_file(APP, default_timeout=120).run()
     [b for b in at.button if b.key == "nav_s5"][0].click().run()
-    for sid in ("about", "learn", "std"):
+    for sid in ("about", "std"):
+        [b for b in at.button if b.key == f"sub_{sid}"][0].click().run()
+        assert not at.exception, sid
+    [b for b in at.button if b.key == "nav_s6"][0].click().run()
+    for sid in ("learn", "crs"):
         [b for b in at.button if b.key == f"sub_{sid}"][0].click().run()
         assert not at.exception, sid
     txt = " ".join(m.value for m in at.markdown)

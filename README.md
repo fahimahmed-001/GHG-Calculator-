@@ -21,7 +21,7 @@ Every result shows the **emission factor, its source and the standards** it supp
 - Use US grid regions (eGRID) or Canadian provinces for electricity.
 - Download an Excel record (inputs, factors used, results, standards, sources) that an auditor can follow.
 - Try one number in **Quick calc**, test ideas with **What-if** sliders, and open **Show the math** on any result line.
-- Learn as you go: beginner tips, a searchable glossary and a short quiz are built in.
+- Learn as you go: step 7 has the basics (tips, glossary, quiz) and ten interactive micro-courses with a progress code to pick up later.
 - See a plain-language **disclosure check** against GRI 305, IFRS S2 and ESRS E1-6.
 
 **New tabs:** **Plan** (reduction levers with tonnes saved and cost per tonne), **Track and targets** (several years, base year, on/off-track line),
