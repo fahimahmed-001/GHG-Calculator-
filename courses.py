@@ -482,4 +482,4 @@ def render(D) -> None:
             with col.container(border=True):
                 st.markdown(f"**{c['n']}. {c['title']}** {'✅' if done.get(c['id']) else ''}")
                 st.caption(f"{c['blurb']} · {c['mins']} min")
-                col.button("Review" if done.get(c["id"]) else "Start", key=f"crs_open_{c['id']}", on_click=_open, args=(c["id"],), use_container_width=True)
+                st.button("Review" if done.get(c["id"]) else "Start", key=f"crs_open_{c['id']}", on_click=_open, args=(c["id"],), use_container_width=True)
